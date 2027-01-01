@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Map,
   Languages,
@@ -11,9 +11,10 @@ import {
   Settings,
   Smartphone,
   Maximize2,
+  Bell,
 } from 'lucide-react';
 import { AppTab, JlptLevel, LevelPlan, NavigationTarget } from './types/learning';
-import { ProgressProvider, useProgress } from './store/useProgress';
+import { getTodayKey, ProgressProvider, useProgress } from './store/useProgress';
 import { RoadmapScreen } from './screens/RoadmapScreen';
 import { KanaScreen } from './screens/KanaScreen';
 import { KanjiVocabScreen } from './screens/KanjiVocabScreen';
@@ -22,6 +23,8 @@ import { PracticeScreen } from './screens/PracticeScreen';
 import { ExamModal } from './components/ExamModal';
 import { InstallPwaModal } from './components/InstallPwaModal';
 import { SettingsModal } from './components/SettingsModal';
+import { SenseiClassModal } from './components/SenseiClassModal';
+import { ClassReminderModal } from './components/ClassReminderModal';
 import { playSfx } from './utils/japaneseAudio';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -38,14 +41,21 @@ const NAV_ITEMS: { id: AppTab; label: string; jp: string; icon: React.FC<{ class
 ];
 
 const AppShell: React.FC = () => {
-  const { progress, passLevelExam } = useProgress();
+  const { progress, passLevelExam, getAbsenceInfo } = useProgress();
   const [tab, setTab] = useState<AppTab>('roadmap');
   const [navTarget, setNavTarget] = useState<NavigationTarget | null>(null);
   const [activeExam, setActiveExam] = useState<LevelPlan | null>(null);
   const [showInstall, setShowInstall] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showSenseiClass, setShowSenseiClass] = useState(false);
+  const [showReminder, setShowReminder] = useState(false);
+  const [classBellBanner, setClassBellBanner] = useState(false);
   const [phoneFrame, setPhoneFrame] = useState(true);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const didAutoOpenRef = useRef(false);
+  const lastRungMinuteRef = useRef<string>('');
+
+  const absence = getAbsenceInfo();
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -55,6 +65,49 @@ const AppShell: React.FC = () => {
     window.addEventListener('beforeinstallprompt', handler);
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
+
+  // Auto-open Sensei Indah greeting / absence modal once per app launch if not checked today or angry
+  useEffect(() => {
+    if (didAutoOpenRef.current) return;
+    didAutoOpenRef.current = true;
+    const today = getTodayKey();
+    const shouldGreet =
+      progress.sensei.lastGreetingCheckedDate !== today ||
+      absence.status === 'angry' ||
+      absence.status === 'strict';
+    if (shouldGreet) {
+      const t = window.setTimeout(() => setShowSenseiClass(true), 450);
+      return () => window.clearTimeout(t);
+    }
+  }, [progress.sensei.lastGreetingCheckedDate, absence.status]);
+
+  // Live class reminder bell checker (every 30s while app is open)
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const s = progress.sensei;
+      if (!s.reminderEnabled || s.reminderMode !== 'scheduled') return;
+      const now = new Date();
+      const day = now.getDay();
+      if (!s.reminderDays.includes(day)) return;
+      const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      if (hhmm === s.reminderTime && lastRungMinuteRef.current !== `${getTodayKey()}-${hhmm}`) {
+        lastRungMinuteRef.current = `${getTodayKey()}-${hhmm}`;
+        playSfx('bell');
+        setClassBellBanner(true);
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try {
+            new Notification('Bel Kelas SakuraGo — Sensei Indah', {
+              body: 'Waktunya belajar bahasa Jepang! Jangan sampai bolos ya.',
+              icon: '/icon-192.png',
+            });
+          } catch {
+            // ignore
+          }
+        }
+      }
+    }, 30000);
+    return () => window.clearInterval(id);
+  }, [progress.sensei]);
 
   const handleNavigate = (target: NavigationTarget) => {
     setNavTarget(target);
@@ -132,6 +185,18 @@ const AppShell: React.FC = () => {
             </span>
             <button
               type="button"
+              onClick={() => setShowReminder(true)}
+              className="relative p-1.5 rounded-xl bg-white border border-[#E7DFD3] text-[#1B2A4A]"
+              aria-label="Jadwal dan Pengingat Kelas"
+              title="Jadwal Kelas & Izin"
+            >
+              <Bell className="w-4 h-4" />
+              {(absence.status === 'angry' || absence.status === 'strict' || classBellBanner) && (
+                <span className="w-2.5 h-2.5 rounded-full bg-[#E03E52] border border-white absolute -top-0.5 -right-0.5 animate-pulse" />
+              )}
+            </button>
+            <button
+              type="button"
               onClick={() => setShowInstall(true)}
               className="sm:hidden p-1.5 rounded-xl bg-white border border-[#E7DFD3] text-[#28966A]"
               aria-label="Instal aplikasi"
@@ -149,10 +214,32 @@ const AppShell: React.FC = () => {
           </div>
         </header>
 
+        {/* Live Class Bell Banner */}
+        {classBellBanner && (
+          <div className="bg-[#E03E52] text-white px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-bold shrink-0">
+            <span>Bel kelas berbunyi! Sensei Indah sudah menunggu.</span>
+            <button
+              type="button"
+              onClick={() => {
+                setClassBellBanner(false);
+                setShowSenseiClass(true);
+              }}
+              className="bg-white text-[#E03E52] px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0"
+            >
+              Masuk
+            </button>
+          </div>
+        )}
+
         {/* Scrollable Content Area */}
         <main className="flex-1 overflow-y-auto no-scrollbar px-3.5 pt-3.5">
           {tab === 'roadmap' && (
-            <RoadmapScreen onNavigate={handleNavigate} onStartExam={(plan) => setActiveExam(plan)} />
+            <RoadmapScreen
+              onNavigate={handleNavigate}
+              onStartExam={(plan) => setActiveExam(plan)}
+              onOpenSenseiClass={() => setShowSenseiClass(true)}
+              onOpenReminder={() => setShowReminder(true)}
+            />
           )}
           {tab === 'kana' && <KanaScreen key={navTarget?.sub ?? 'hira'} initialSub={navTarget?.sub} />}
           {tab === 'kanji' && (
@@ -199,6 +286,20 @@ const AppShell: React.FC = () => {
         </nav>
 
         {/* Modals */}
+        {showSenseiClass && (
+          <SenseiClassModal
+            onClose={() => setShowSenseiClass(false)}
+            onNavigate={handleNavigate}
+            onStartExam={(plan) => setActiveExam(plan)}
+            onOpenReminder={() => setShowReminder(true)}
+          />
+        )}
+        {showReminder && (
+          <ClassReminderModal
+            onClose={() => setShowReminder(false)}
+            onOpenSenseiClass={() => setShowSenseiClass(true)}
+          />
+        )}
         {activeExam && (
           <ExamModal
             plan={activeExam}

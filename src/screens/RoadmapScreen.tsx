@@ -1,21 +1,42 @@
 import React from 'react';
-import { Award, CheckCircle2, ChevronRight, Lock, Play, Sparkles, Clock } from 'lucide-react';
+import { Award, CalendarClock, CheckCircle2, ChevronRight, Lock, Play, Sparkles, Clock } from 'lucide-react';
 import { LEVEL_PLANS } from '../data/curriculumData';
-import { LevelPlan, NavigationTarget } from '../types/learning';
+import { buildTodayLessonBrief } from '../data/senseiData';
+import { LevelPlan, NavigationTarget, SenseiMood } from '../types/learning';
 import { useProgress } from '../store/useProgress';
-import { KikoMascot } from '../components/KikoMascot';
+import { SenseiIndahAvatar } from '../components/SenseiIndahAvatar';
 import { HankoStamp } from '../components/HankoStamp';
 import { playSfx } from '../utils/japaneseAudio';
 
 interface RoadmapScreenProps {
   onNavigate: (target: NavigationTarget) => void;
   onStartExam: (plan: LevelPlan) => void;
+  onOpenSenseiClass: () => void;
+  onOpenReminder: () => void;
 }
 
-export const RoadmapScreen: React.FC<RoadmapScreenProps> = ({ onNavigate, onStartExam }) => {
-  const { progress, completeModule, isLevelUnlocked, isModuleUnlocked, isExamUnlocked } = useProgress();
+export const RoadmapScreen: React.FC<RoadmapScreenProps> = ({
+  onNavigate,
+  onStartExam,
+  onOpenSenseiClass,
+  onOpenReminder,
+}) => {
+  const { progress, completeModule, isLevelUnlocked, isModuleUnlocked, isExamUnlocked, getAbsenceInfo } = useProgress();
+  const absence = getAbsenceInfo();
+  const brief = buildTodayLessonBrief(progress);
 
   const dailyPct = Math.min(100, Math.round((progress.todayMinutes / progress.dailyGoalMinutes) * 100));
+
+  const senseiMood: SenseiMood =
+    absence.status === 'angry'
+      ? 'angry'
+      : absence.status === 'strict'
+      ? 'strict'
+      : absence.status === 'excused'
+      ? 'understanding'
+      : 'greeting';
+
+  const pendingPrCount = brief.homeworkList.filter((h) => !h.done).length;
 
   // Find next recommended module
   const nextRec = (() => {
@@ -30,24 +51,94 @@ export const RoadmapScreen: React.FC<RoadmapScreenProps> = ({ onNavigate, onStar
     return { plan: LEVEL_PLANS[0], mod: LEVEL_PLANS[0].modules[0] };
   })();
 
+  const scheduleLabel =
+    progress.sensei.reminderMode === 'anytime'
+      ? 'Fleksibel (Kapan Saja)'
+      : `Kelas Jam ${progress.sensei.reminderTime}`;
+
   return (
     <div className="space-y-4 pb-6">
-      {/* Welcome & Study Plan Card */}
-      <div className="card-tactile p-4 bg-gradient-to-br from-[#FFFFFF] to-[#FFF5F6] border-[#F4CCD2]">
+      {/* Sensei Indah Interactive Classroom Hero Card */}
+      <div
+        className={`card-tactile p-4 transition-colors ${
+          absence.status === 'angry'
+            ? 'bg-gradient-to-br from-[#FFF1F2] to-[#FFE4E6] border-[#E03E52]'
+            : absence.status === 'strict'
+            ? 'bg-gradient-to-br from-[#FFFBEB] to-[#FEF3C7] border-[#F2A52C]'
+            : 'bg-gradient-to-br from-[#FFFFFF] to-[#FFF5F6] border-[#F4CCD2]'
+        }`}
+      >
         <div className="flex items-center gap-3">
-          <KikoMascot mood="happy" size={64} />
+          <div className="shrink-0 cursor-pointer" onClick={onOpenSenseiClass} title="Bicara dengan Sensei Indah">
+            <SenseiIndahAvatar
+              mood={senseiMood}
+              accessory={progress.sensei.accessory}
+              size={84}
+            />
+          </div>
           <div className="flex-1 min-w-0">
-            <h1 className="text-lg font-extrabold text-[#1B2A4A] leading-tight">
-              こんにちは！<span className="text-[#E03E52]">SakuraGo</span>
-            </h1>
-            <p className="text-xs text-[#5A6478] mt-0.5">
-              Rencana belajarmu dari nol (Hiragana/Katakana) hingga JLPT N1!
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <h1 className="text-sm font-extrabold text-[#1B2A4A]">Sensei Indah</h1>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold ${
+                  absence.status === 'angry'
+                    ? 'bg-[#E03E52] text-white'
+                    : absence.status === 'strict'
+                    ? 'bg-[#F2A52C] text-[#1B2A4A]'
+                    : absence.status === 'excused'
+                    ? 'bg-[#EEF4FC] text-[#1E4F8F]'
+                    : 'bg-[#EAF8F1] text-[#1E7150]'
+                }`}
+              >
+                {absence.status === 'angry'
+                  ? `Marah! Bolos ${absence.missedDays} Hari`
+                  : absence.status === 'strict'
+                  ? `Kesal (${absence.missedDays} Hari)`
+                  : absence.status === 'excused'
+                  ? 'Izin Diterima'
+                  : scheduleLabel}
+              </span>
+            </div>
+            <p className="text-[11px] text-[#1B2A4A] mt-1 leading-snug">
+              {absence.status === 'angry'
+                ? `"Sudah ${absence.missedDays} hari bolos tanpa kabar! Cepat minta maaf dan masuk kelas!"`
+                : absence.status === 'strict'
+                ? `"Kamu absen ${absence.missedDays} hari. Jangan sampai hafalan Kana & Kanji-mu lupa ya!"`
+                : absence.status === 'excused'
+                ? `"Izin diterima. Kalau sudah senggang, yuk lanjut ${brief.todayTopic.title}!"`
+                : `"Hari ini topik kita: ${brief.todayTopic.title}. Ada ${pendingPrCount} PR menunggumu!"`}
             </p>
           </div>
         </div>
 
+        {/* Sensei Action Buttons */}
+        <div className="grid grid-cols-2 gap-2 mt-3">
+          <button
+            type="button"
+            onClick={() => {
+              playSfx('tap');
+              onOpenSenseiClass();
+            }}
+            className="btn-beni py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            {absence.status === 'angry' ? 'Temui Sensei!' : 'Mulai Kelas Sensei'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              playSfx('tap');
+              onOpenReminder();
+            }}
+            className="btn-washi py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5"
+          >
+            <CalendarClock className="w-3.5 h-3.5 text-[#2E6FBF]" />
+            Jadwal & Izin
+          </button>
+        </div>
+
         {/* Daily goal progress */}
-        <div className="mt-3.5 bg-white rounded-2xl border border-[#E7DFD3] p-3 space-y-2">
+        <div className="mt-3 bg-white rounded-2xl border border-[#E7DFD3] p-3 space-y-2">
           <div className="flex items-center justify-between text-xs font-bold">
             <span className="flex items-center gap-1.5 text-[#1B2A4A]">
               <Clock className="w-3.5 h-3.5 text-[#E03E52]" />
@@ -72,7 +163,7 @@ export const RoadmapScreen: React.FC<RoadmapScreenProps> = ({ onNavigate, onStar
                 episodeId: nextRec.mod.targetEpisodeId,
               });
             }}
-            className="btn-beni w-full py-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 mt-1"
+            className="btn-matcha w-full py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 mt-1"
           >
             <Play className="w-3.5 h-3.5" />
             Lanjutkan: {nextRec.mod.title} ({nextRec.plan.level})

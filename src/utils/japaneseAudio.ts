@@ -98,7 +98,106 @@ export function speakJapanese(text: string, options: SpeakOptions = {}): void {
   }
 }
 
-export type SfxType = 'tap' | 'correct' | 'wrong' | 'stamp' | 'fanfare';
+export function pickIndonesianVoice(): SpeechSynthesisVoice | null {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices.length) return null;
+  const idVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('id'));
+  if (!idVoices.length) return null;
+  const preferred = idVoices.find((v) => /google|gadis|damayanti|female/i.test(v.name));
+  return preferred || idVoices[0];
+}
+
+export function speakIndonesian(text: string, options: SpeakOptions = {}): void {
+  const { rate = 1.0, pitch = 1.08, onStart, onEnd } = options;
+  stopJapaneseSpeech();
+
+  const clean = text.replace(/\s+/g, ' ').trim();
+  const fallbackMs = Math.max(2400, Math.round((clean.length * 95) / Math.max(0.6, rate)));
+
+  let finished = false;
+  const finishOnce = () => {
+    if (finished) return;
+    finished = true;
+    if (activeTimer !== null) {
+      window.clearTimeout(activeTimer);
+      activeTimer = null;
+    }
+    onEnd?.();
+  };
+
+  onStart?.();
+  activeTimer = window.setTimeout(finishOnce, fallbackMs);
+
+  if (typeof window === 'undefined' || !('speechSynthesis' in window) || !clean) {
+    return;
+  }
+
+  try {
+    const utter = new SpeechSynthesisUtterance(clean);
+    utter.lang = 'id-ID';
+    utter.rate = rate;
+    utter.pitch = pitch;
+    const voice = pickIndonesianVoice();
+    if (voice) utter.voice = voice;
+    utter.onend = () => window.setTimeout(finishOnce, 120);
+    utter.onerror = () => window.setTimeout(finishOnce, 180);
+    window.speechSynthesis.speak(utter);
+  } catch {
+    // fallback timer handles onEnd
+  }
+}
+
+export interface SenseiSpeechSegment {
+  text: string;
+  lang: 'id' | 'ja';
+  rate?: number;
+  pitch?: number;
+}
+
+export function speakSenseiSegments(
+  segments: SenseiSpeechSegment[],
+  callbacks: { onStart?: () => void; onEnd?: () => void } = {}
+): () => void {
+  let cancelled = false;
+  stopJapaneseSpeech();
+  callbacks.onStart?.();
+
+  const run = (idx: number) => {
+    if (cancelled) return;
+    if (idx >= segments.length) {
+      callbacks.onEnd?.();
+      return;
+    }
+    const seg = segments[idx];
+    if (seg.lang === 'ja') {
+      speakJapanese(seg.text, {
+        rate: seg.rate ?? 0.9,
+        pitch: seg.pitch ?? 1.12,
+        onEnd: () => {
+          if (!cancelled) run(idx + 1);
+        },
+      });
+    } else {
+      speakIndonesian(seg.text, {
+        rate: seg.rate ?? 1.02,
+        pitch: seg.pitch ?? 1.08,
+        onEnd: () => {
+          if (!cancelled) run(idx + 1);
+        },
+      });
+    }
+  };
+
+  run(0);
+
+  return () => {
+    cancelled = true;
+    stopJapaneseSpeech();
+  };
+}
+
+export type SfxType = 'tap' | 'correct' | 'wrong' | 'stamp' | 'fanfare' | 'bell' | 'angry';
 
 export function playSfx(type: SfxType): void {
   const ctx = getAudioContext();
@@ -145,6 +244,17 @@ export function playSfx(type: SfxType): void {
     notes.forEach((n, i) => {
       tone(n, i * 0.08, 0.36, 0.075, 'triangle');
     });
+  } else if (type === 'bell') {
+    // Classic Japanese school chime (Kin-Kon-Kan-Kon: F4 - A4 - G4 - C4)
+    tone(698.46, 0, 0.55, 0.09, 'triangle');
+    tone(880.0, 0.42, 0.55, 0.09, 'triangle');
+    tone(783.99, 0.84, 0.55, 0.09, 'triangle');
+    tone(523.25, 1.26, 0.9, 0.1, 'triangle');
+  } else if (type === 'angry') {
+    // Stern comedic taiko warning thump
+    tone(160, 0, 0.18, 0.16, 'triangle');
+    tone(110, 0.16, 0.26, 0.18, 'sawtooth');
+    tone(92, 0.34, 0.32, 0.14, 'triangle');
   }
 }
 

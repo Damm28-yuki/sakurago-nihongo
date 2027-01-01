@@ -205,6 +205,27 @@ export interface NavigationTarget {
   episodeId?: string;
 }
 
+export type SenseiMood = 'greeting' | 'teaching' | 'praising' | 'strict' | 'angry' | 'understanding';
+
+export interface ExcuseNote {
+  reason: string;
+  untilDate: string; // YYYY-MM-DD
+  createdAt: string;
+}
+
+export interface SenseiSchedule {
+  reminderEnabled: boolean;
+  reminderMode: 'scheduled' | 'anytime';
+  reminderTime: string; // "HH:MM", default "19:30"
+  reminderDays: number[]; // 0=Min .. 6=Sab
+  lastActiveDate: string; // YYYY-MM-DD
+  simulatedMissedDays: number | null;
+  excuseNote: ExcuseNote | null;
+  lastGreetingCheckedDate: string | null;
+  apologizedDate: string | null;
+  accessory: 'antlers' | 'sakura';
+}
+
 export interface UserProgress {
   xp: number;
   streak: number;
@@ -223,4 +244,5 @@ export interface UserProgress {
   showFurigana: boolean;
   showRomaji: boolean;
   demoUnlockAll: boolean;
+  sensei: SenseiSchedule;
 }

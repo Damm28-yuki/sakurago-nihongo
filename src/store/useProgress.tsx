@@ -1,11 +1,37 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { JlptLevel, LEVEL_ORDER, UserProgress } from '../types/learning';
+import { JlptLevel, LEVEL_ORDER, SenseiSchedule, UserProgress } from '../types/learning';
 
 const STORAGE_KEY = 'sakurago_progress_v1';
 
-const getTodayKey = () => new Date().toISOString().slice(0, 10);
+export const getTodayKey = () => new Date().toISOString().slice(0, 10);
 
-const defaultProgress: UserProgress = {
+export function addDaysToDateKey(base: string, days: number): string {
+  const d = new Date(`${base}T00:00:00`);
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+export function diffDays(fromKey: string, toKey: string): number {
+  const a = new Date(`${fromKey}T00:00:00`).getTime();
+  const b = new Date(`${toKey}T00:00:00`).getTime();
+  if (Number.isNaN(a) || Number.isNaN(b)) return 0;
+  return Math.max(0, Math.floor((b - a) / 86400000));
+}
+
+const defaultSensei = (): SenseiSchedule => ({
+  reminderEnabled: true,
+  reminderMode: 'scheduled',
+  reminderTime: '19:30',
+  reminderDays: [1, 2, 3, 4, 5],
+  lastActiveDate: getTodayKey(),
+  simulatedMissedDays: null,
+  excuseNote: null,
+  lastGreetingCheckedDate: null,
+  apologizedDate: null,
+  accessory: 'antlers',
+});
+
+const defaultProgress = (): UserProgress => ({
   xp: 0,
   streak: 1,
   lastStudyDate: getTodayKey(),
@@ -23,26 +49,39 @@ const defaultProgress: UserProgress = {
   showFurigana: true,
   showRomaji: true,
   demoUnlockAll: false,
-};
+  sensei: defaultSensei(),
+});
 
 function loadProgress(): UserProgress {
-  if (typeof window === 'undefined') return defaultProgress;
+  const fresh = defaultProgress();
+  if (typeof window === 'undefined') return fresh;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultProgress;
+    if (!raw) return fresh;
     const parsed = JSON.parse(raw) as Partial<UserProgress>;
     const today = getTodayKey();
     const isSameDay = parsed.lastStudyDate === today;
     return {
-      ...defaultProgress,
+      ...fresh,
       ...parsed,
       lastStudyDate: today,
       todayMinutes: isSameDay ? (parsed.todayMinutes ?? 0) : 0,
       unlockedLevels: parsed.unlockedLevels?.length ? parsed.unlockedLevels : ['KANA'],
+      sensei: {
+        ...defaultSensei(),
+        ...(parsed.sensei ?? {}),
+        lastActiveDate: parsed.sensei?.lastActiveDate ?? parsed.lastStudyDate ?? today,
+      },
     };
   } catch {
-    return defaultProgress;
+    return fresh;
   }
+}
+
+export interface AbsenceInfo {
+  missedDays: number;
+  hasValidExcuse: boolean;
+  status: 'normal' | 'strict' | 'angry' | 'excused';
 }
 
 interface ProgressContextValue {
@@ -59,6 +98,12 @@ interface ProgressContextValue {
   isModuleUnlocked: (level: JlptLevel, moduleIndex: number, allLevelModuleIds: string[]) => boolean;
   isExamUnlocked: (level: JlptLevel, allLevelModuleIds: string[]) => boolean;
   updateSettings: (patch: Partial<Pick<UserProgress, 'dailyGoalMinutes' | 'showFurigana' | 'showRomaji' | 'demoUnlockAll'>>) => void;
+  updateSensei: (patch: Partial<SenseiSchedule>) => void;
+  submitExcuse: (reason: string, days: number) => void;
+  clearExcuse: () => void;
+  markGreetingPassed: () => void;
+  markApologized: () => void;
+  getAbsenceInfo: () => AbsenceInfo;
   resetProgress: () => void;
 }
 
@@ -75,12 +120,18 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [progress]);
 
+  const touchActive = (sensei: SenseiSchedule): SenseiSchedule => ({
+    ...sensei,
+    lastActiveDate: getTodayKey(),
+  });
+
   const addXp = useCallback((amount: number, minutesAdd = 1) => {
     setProgress((prev) => ({
       ...prev,
       xp: prev.xp + amount,
       todayMinutes: Math.min(180, prev.todayMinutes + minutesAdd),
       lastStudyDate: getTodayKey(),
+      sensei: touchActive(prev.sensei),
     }));
   }, []);
 
@@ -91,6 +142,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         ...prev,
         xp: prev.xp + 10,
         masteredKana: [...prev.masteredKana, char],
+        sensei: touchActive(prev.sensei),
       };
     });
   }, []);
@@ -108,6 +160,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           passed && char.length === 1 && /[\u3040-\u30ff]/.test(char) && !prev.masteredKana.includes(char)
             ? [...prev.masteredKana, char]
             : prev.masteredKana,
+        sensei: touchActive(prev.sensei),
       };
     });
   }, []);
@@ -120,6 +173,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         xp: prev.xp + 20,
         todayMinutes: Math.min(180, prev.todayMinutes + 1),
         masteredKanji: [...prev.masteredKanji, char],
+        sensei: touchActive(prev.sensei),
       };
     });
   }, []);
@@ -131,18 +185,22 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         ...prev,
         xp: prev.xp + 10,
         masteredVocab: [...prev.masteredVocab, id],
+        sensei: touchActive(prev.sensei),
       };
     });
   }, []);
 
   const markEpisodeCompleted = useCallback((id: string) => {
     setProgress((prev) => {
-      if (prev.completedEpisodes.includes(id)) return { ...prev, xp: prev.xp + 15 };
+      if (prev.completedEpisodes.includes(id)) {
+        return { ...prev, xp: prev.xp + 15, sensei: touchActive(prev.sensei) };
+      }
       return {
         ...prev,
         xp: prev.xp + 40,
         todayMinutes: Math.min(180, prev.todayMinutes + 3),
         completedEpisodes: [...prev.completedEpisodes, id],
+        sensei: touchActive(prev.sensei),
       };
     });
   }, []);
@@ -155,6 +213,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         xp: prev.xp + xpReward,
         todayMinutes: Math.min(180, prev.todayMinutes + estimatedMin),
         completedModules: [...prev.completedModules, moduleId],
+        sensei: touchActive(prev.sensei),
       };
     });
   }, []);
@@ -176,6 +235,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         unlockedLevels: Array.from(unlocked),
         passedExams: Array.from(passed),
         examScores: { ...prev.examScores, [level]: Math.max(prevBest, scorePercent) },
+        sensei: touchActive(prev.sensei),
       };
     });
     return nextLevel;
@@ -216,8 +276,86 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     []
   );
 
+  const updateSensei = useCallback((patch: Partial<SenseiSchedule>) => {
+    setProgress((prev) => ({
+      ...prev,
+      sensei: { ...prev.sensei, ...patch },
+    }));
+  }, []);
+
+  const submitExcuse = useCallback((reason: string, days: number) => {
+    const today = getTodayKey();
+    const untilDate = addDaysToDateKey(today, Math.max(1, days));
+    setProgress((prev) => ({
+      ...prev,
+      sensei: {
+        ...prev.sensei,
+        excuseNote: { reason: reason.trim() || 'Ada keperluan mendesak', untilDate, createdAt: today },
+      },
+    }));
+  }, []);
+
+  const clearExcuse = useCallback(() => {
+    setProgress((prev) => ({
+      ...prev,
+      sensei: { ...prev.sensei, excuseNote: null },
+    }));
+  }, []);
+
+  const markGreetingPassed = useCallback(() => {
+    const today = getTodayKey();
+    setProgress((prev) => {
+      const alreadyToday = prev.sensei.lastGreetingCheckedDate === today;
+      return {
+        ...prev,
+        xp: alreadyToday ? prev.xp : prev.xp + 15,
+        todayMinutes: alreadyToday ? prev.todayMinutes : Math.min(180, prev.todayMinutes + 1),
+        sensei: {
+          ...prev.sensei,
+          lastGreetingCheckedDate: today,
+          lastActiveDate: today,
+        },
+      };
+    });
+  }, []);
+
+  const markApologized = useCallback(() => {
+    const today = getTodayKey();
+    setProgress((prev) => ({
+      ...prev,
+      sensei: {
+        ...prev.sensei,
+        apologizedDate: today,
+        lastActiveDate: today,
+        simulatedMissedDays: 0,
+      },
+    }));
+  }, []);
+
+  const getAbsenceInfo = useCallback((): AbsenceInfo => {
+    const today = getTodayKey();
+    const missedDays =
+      progress.sensei.simulatedMissedDays !== null
+        ? progress.sensei.simulatedMissedDays
+        : diffDays(progress.sensei.lastActiveDate, today);
+    const hasValidExcuse = Boolean(
+      progress.sensei.excuseNote && progress.sensei.excuseNote.untilDate >= today
+    );
+
+    if (missedDays >= 3 && hasValidExcuse) {
+      return { missedDays, hasValidExcuse: true, status: 'excused' };
+    }
+    if (missedDays >= 4) {
+      return { missedDays, hasValidExcuse: false, status: 'angry' };
+    }
+    if (missedDays >= 3) {
+      return { missedDays, hasValidExcuse: false, status: 'strict' };
+    }
+    return { missedDays, hasValidExcuse, status: 'normal' };
+  }, [progress.sensei]);
+
   const resetProgress = useCallback(() => {
-    const fresh = { ...defaultProgress, lastStudyDate: getTodayKey() };
+    const fresh = defaultProgress();
     setProgress(fresh);
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
@@ -242,6 +380,12 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         isModuleUnlocked,
         isExamUnlocked,
         updateSettings,
+        updateSensei,
+        submitExcuse,
+        clearExcuse,
+        markGreetingPassed,
+        markApologized,
+        getAbsenceInfo,
         resetProgress,
       }}
     >
