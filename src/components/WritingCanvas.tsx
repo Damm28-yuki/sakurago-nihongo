@@ -9,6 +9,7 @@ interface Point {
 
 interface WritingCanvasProps {
   char: string;
+  audioText?: string;
   romaji?: string;
   strokes?: string[];
   strokeCount?: number;
@@ -24,6 +25,7 @@ function getPathStartPoint(d: string): { x: number; y: number } {
 
 export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   char,
+  audioText,
   romaji,
   strokes,
   strokeCount,
@@ -150,7 +152,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   const handleAnimateStrokes = () => {
     setAnimKey((k) => k + 1);
     setIsAnimating(true);
-    speakJapanese(char, { rate: 0.78 });
+    speakJapanese(audioText || char, { rate: 0.78 });
     const duration = Math.max(1200, (strokes?.length || 2) * 800 + 400);
     window.setTimeout(() => setIsAnimating(false), duration);
   };
@@ -355,7 +357,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
       <div className="flex flex-wrap items-center justify-center gap-2 w-full">
         <button
           type="button"
-          onClick={() => speakJapanese(char, { rate: 0.75 })}
+          onClick={() => speakJapanese(audioText || char, { rate: 0.75 })}
           className="btn-washi px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5"
         >
           <Volume2 className="w-3.5 h-3.5 text-[#E03E52]" />

@@ -186,8 +186,19 @@ export const KanjiVocabScreen: React.FC<KanjiVocabScreenProps> = ({ initialSub, 
               <div className="absolute inset-0 backface-hidden rotate-y-180 card-tactile flex flex-col items-center justify-center p-4 text-center space-y-1.5 bg-[#FFFBF0] border-[#F2A52C]">
                 <p className="text-lg font-extrabold text-[#1B2A4A]">{activeVocab.meaningId}</p>
                 <p className="text-xs font-bold text-[#E03E52]">{activeVocab.romaji}</p>
-                <div className="pt-2 text-xs text-[#5A6478] space-y-0.5">
-                  <p className="font-jp font-bold text-[#1B2A4A]">{activeVocab.exampleJp}</p>
+                <div className="pt-2 text-xs text-[#5A6478] space-y-1">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      speakJapanese(activeVocab.exampleJp, { rate: 0.88 });
+                    }}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-[#F2A52C]/40 hover:bg-[#FFF6E5] transition"
+                    title="Dengar contoh kalimat"
+                  >
+                    <span className="font-jp font-bold text-[#1B2A4A]">{activeVocab.exampleJp}</span>
+                    <Volume2 className="w-3.5 h-3.5 text-[#E03E52] shrink-0" />
+                  </button>
                   <p>{activeVocab.exampleId}</p>
                 </div>
               </div>
@@ -316,6 +327,7 @@ export const KanjiVocabScreen: React.FC<KanjiVocabScreenProps> = ({ initialSub, 
                 <p className="text-xs font-extrabold text-[#1B2A4A] text-center mb-2">Latihan Menulis Kanji {selectedKanji.char}</p>
                 <WritingCanvas
                   char={selectedKanji.char}
+                  audioText={selectedKanji.kunyomi[0]?.replace('-', '') || selectedKanji.onyomi[0] || selectedKanji.char}
                   strokes={selectedKanji.strokes}
                   strokeCount={selectedKanji.strokeCount}
                   size={215}
@@ -345,11 +357,14 @@ export const KanjiVocabScreen: React.FC<KanjiVocabScreenProps> = ({ initialSub, 
               <button
                 type="button"
                 onClick={() => speakJapanese(selectedKanji.example.furigana, { rate: 0.88 })}
-                className="w-full text-left rounded-2xl bg-white border border-[#E7DFD3] p-3 text-xs space-y-0.5"
+                className="w-full text-left rounded-2xl bg-white border border-[#E7DFD3] p-3 text-xs flex items-center justify-between gap-2"
               >
-                <p className="font-jp font-extrabold text-[#1B2A4A]">{selectedKanji.example.jp}</p>
-                <p className="text-[#E03E52] text-[11px]">{selectedKanji.example.romaji}</p>
-                <p className="text-[#5A6478]">{selectedKanji.example.id}</p>
+                <div className="space-y-0.5">
+                  <p className="font-jp font-extrabold text-[#1B2A4A]">{selectedKanji.example.jp}</p>
+                  <p className="text-[#E03E52] text-[11px]">{selectedKanji.example.romaji}</p>
+                  <p className="text-[#5A6478]">{selectedKanji.example.id}</p>
+                </div>
+                <Volume2 className="w-4 h-4 text-[#E03E52] shrink-0" />
               </button>
 
               <button

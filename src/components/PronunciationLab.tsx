@@ -308,12 +308,32 @@ export const PronunciationLab: React.FC = () => {
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="bg-white rounded-xl p-2 border border-[#E7DFD3]">
-                  <p className="text-[11px] font-extrabold text-[#E03E52]">{pair.labelA}</p>
+                  <div className="flex items-center justify-between gap-1">
+                    <p className="text-[11px] font-extrabold text-[#E03E52]">{pair.labelA}</p>
+                    <button
+                      type="button"
+                      onClick={() => speakJapanese(`${pair.labelA.split(' ')[0]}が`, { rate: 0.82 })}
+                      className="p-1 rounded-lg bg-[#FCE7EA] text-[#E03E52] shrink-0"
+                      aria-label={`Dengar ${pair.labelA}`}
+                    >
+                      <Volume2 className="w-3 h-3" />
+                    </button>
+                  </div>
                   <PitchCurve moras={pair.moras} pattern={pair.patternA} color="#E03E52" />
                   <p className="text-[10px] text-[#5A6478] mt-1">{pair.meaningA}</p>
                 </div>
                 <div className="bg-white rounded-xl p-2 border border-[#E7DFD3]">
-                  <p className="text-[11px] font-extrabold text-[#2E6FBF]">{pair.labelB}</p>
+                  <div className="flex items-center justify-between gap-1">
+                    <p className="text-[11px] font-extrabold text-[#2E6FBF]">{pair.labelB}</p>
+                    <button
+                      type="button"
+                      onClick={() => speakJapanese(`${pair.labelB.split(' ')[0]}が`, { rate: 0.82 })}
+                      className="p-1 rounded-lg bg-[#EEF4FC] text-[#2E6FBF] shrink-0"
+                      aria-label={`Dengar ${pair.labelB}`}
+                    >
+                      <Volume2 className="w-3 h-3" />
+                    </button>
+                  </div>
                   <PitchCurve moras={pair.moras} pattern={pair.patternB} color="#2E6FBF" />
                   <p className="text-[10px] text-[#5A6478] mt-1">{pair.meaningB}</p>
                 </div>
@@ -333,7 +353,7 @@ export const PronunciationLab: React.FC = () => {
               <p className="font-bold text-sm text-[#1B2A4A]">{rule.title}</p>
               <button
                 type="button"
-                onClick={() => speakJapanese(rule.jp.split('vs')[0].trim(), { rate: 0.78 })}
+                onClick={() => speakJapanese(rule.jp.replace(/\s*(vs|\/)\s*/g, '、').trim(), { rate: 0.82 })}
                 className="text-[#E03E52] p-1"
                 aria-label="Putar contoh"
               >

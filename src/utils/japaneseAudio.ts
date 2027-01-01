@@ -5,6 +5,14 @@
 // 4. Web Audio Japanese pentatonic & school chime SFX
 
 import { getCustomSenseiVoice, SenseiVoiceSlot } from './customSenseiVoice';
+import { JP_AUDIO_MAP } from '../data/jpAudioMap';
+
+export function lookupJpAudioUrl(text: string): string | null {
+  const clean = (text || '').replace(/\(.*?\)|（.*?）/g, '').trim();
+  if (!clean) return null;
+  const hit = JP_AUDIO_MAP[clean] || JP_AUDIO_MAP[clean.replace(/\s+/g, '')];
+  return hit ? `/audio/jp/${hit}` : null;
+}
 
 let audioCtx: AudioContext | null = null;
 let activeTimer: number | null = null;
@@ -104,7 +112,7 @@ export function playAnimeLineAudio(mp3Url: string, fallbackText: string, options
 
   let settled = false;
   const finishWithBreath = () => {
-    if (settled) return;
+    if (settled || activeAudioEl !== audio) return;
     settled = true;
     activeAudioEl = null;
     activeTimer = window.setTimeout(() => {
@@ -114,7 +122,7 @@ export function playAnimeLineAudio(mp3Url: string, fallbackText: string, options
   };
 
   const fallbackToSpeech = () => {
-    if (settled) return;
+    if (settled || activeAudioEl !== audio) return;
     settled = true;
     activeAudioEl = null;
     speakJapanese(fallbackText, { ...options, onStart: undefined });
@@ -123,12 +131,13 @@ export function playAnimeLineAudio(mp3Url: string, fallbackText: string, options
   onStart?.();
 
   if (typeof window === 'undefined' || typeof Audio === 'undefined') {
-    fallbackToSpeech();
+    onEnd?.();
     return;
   }
 
+  let audio: HTMLAudioElement;
   try {
-    const audio = new Audio(mp3Url);
+    audio = new Audio(mp3Url);
     audio.preload = 'auto';
     audio.playbackRate = rate;
     activeAudioEl = audio;
@@ -143,7 +152,9 @@ export function playAnimeLineAudio(mp3Url: string, fallbackText: string, options
       });
     }
   } catch {
-    fallbackToSpeech();
+    settled = true;
+    activeAudioEl = null;
+    speakJapanese(fallbackText, { ...options, onStart: undefined });
   }
 }
 
@@ -190,30 +201,81 @@ export function speakJapanese(text: string, options: SpeakOptions = {}): void {
     onEnd?.();
   };
 
-  onStart?.();
-  activeTimer = window.setTimeout(finishOnce, fallbackMs);
+  const speakViaWebSpeech = () => {
+    if (finished) return;
+    activeTimer = window.setTimeout(finishOnce, fallbackMs);
 
-  if (typeof window === 'undefined' || !('speechSynthesis' in window) || !clean) {
-    return;
-  }
-
-  try {
-    const utter = new SpeechSynthesisUtterance(clean);
-    utter.lang = 'ja-JP';
-    utter.rate = rate;
-    const voice = pickJapaneseVoice(preferFemale);
-    if (voice) {
-      utter.voice = voice;
-      utter.pitch = MALE_VOICE_RE.test(voice.name) && preferFemale ? Math.min(1.45, pitch + 0.25) : pitch;
-    } else {
-      utter.pitch = pitch;
+    if (typeof window === 'undefined' || !('speechSynthesis' in window) || !clean) {
+      return;
     }
-    utter.onend = () => window.setTimeout(finishOnce, 120);
-    utter.onerror = () => window.setTimeout(finishOnce, 180);
-    window.speechSynthesis.speak(utter);
-  } catch {
-    // fallback timer handles onEnd
+
+    try {
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = 'ja-JP';
+      utter.rate = rate;
+      const voice = pickJapaneseVoice(preferFemale);
+      if (voice) {
+        utter.voice = voice;
+        utter.pitch = MALE_VOICE_RE.test(voice.name) && preferFemale ? Math.min(1.45, pitch + 0.25) : pitch;
+      } else {
+        utter.pitch = pitch;
+      }
+      utter.onend = () => window.setTimeout(finishOnce, 120);
+      utter.onerror = () => window.setTimeout(finishOnce, 180);
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // fallback timer handles onEnd
+    }
+  };
+
+  onStart?.();
+
+  // 1. Prefer bundled 100% offline neural Japanese MP3 (ja-JP-NanamiNeural)
+  const mp3Url = lookupJpAudioUrl(text);
+  if (mp3Url && typeof window !== 'undefined' && typeof Audio !== 'undefined') {
+    let audio: HTMLAudioElement | null = null;
+    let settled = false;
+    try {
+      audio = new Audio(mp3Url);
+      audio.preload = 'auto';
+      audio.playbackRate = rate;
+      activeAudioEl = audio;
+
+      const captured = audio;
+      audio.onended = () => {
+        if (settled || activeAudioEl !== captured) return;
+        settled = true;
+        activeAudioEl = null;
+        activeTimer = window.setTimeout(() => {
+          activeTimer = null;
+          finishOnce();
+        }, 120);
+      };
+      audio.onerror = () => {
+        if (settled || activeAudioEl !== captured) return;
+        settled = true;
+        activeAudioEl = null;
+        speakViaWebSpeech();
+      };
+
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          if (settled || activeAudioEl !== captured) return;
+          settled = true;
+          activeAudioEl = null;
+          speakViaWebSpeech();
+        });
+      }
+      return;
+    } catch {
+      if (audio && activeAudioEl === audio) activeAudioEl = null;
+      // fall through to Web Speech API
+    }
   }
+
+  // 2. Fallback to Web Speech API
+  speakViaWebSpeech();
 }
 
 export function speakIndonesian(text: string, options: SpeakOptions = {}): void {
