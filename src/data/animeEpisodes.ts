@@ -1,8 +1,10 @@
 import { AnimeEpisode } from '../types/learning';
+import { ANIME_EPISODES_PART2 } from './animeEpisodesPart2';
+import { ANIME_EPISODES_PART3 } from './animeEpisodesPart3';
 
-export const ANIME_EPISODES: AnimeEpisode[] = [
+const BASE_EPISODES: AnimeEpisode[] = [
   {
-    id: 'ep-sekolah', sceneType: 'sekolah', level: 'N5',
+    id: 'ep-sekolah', sceneType: 'sekolah', category: 'Sekolah', level: 'N5',
     titleId: 'Di Sekolah', titleJp: '学校での会話',
     subtitleId: 'Berkenalan dengan teman sekelas & bertanya pelajaran',
     durationLabel: '01:15',
@@ -39,7 +41,7 @@ export const ANIME_EPISODES: AnimeEpisode[] = [
     ],
   },
   {
-    id: 'ep-rumah', sceneType: 'rumah', level: 'N5',
+    id: 'ep-rumah', sceneType: 'rumah', category: 'Harian', level: 'N5',
     titleId: 'Di Rumah', titleJp: '家での朝',
     subtitleId: 'Sarapan pagi, ungkapan makan & pamit berangkat',
     durationLabel: '01:05',
@@ -75,7 +77,7 @@ export const ANIME_EPISODES: AnimeEpisode[] = [
     ],
   },
   {
-    id: 'ep-jalan', sceneType: 'jalan', level: 'N5',
+    id: 'ep-jalan', sceneType: 'jalan', category: 'Harian', level: 'N5',
     titleId: 'Di Jalan Bertemu Seseorang', titleJp: '道で会う',
     subtitleId: 'Menyapa kenalan & menanyakan arah menuju stasiun',
     durationLabel: '01:10',
@@ -108,7 +110,7 @@ export const ANIME_EPISODES: AnimeEpisode[] = [
     ],
   },
   {
-    id: 'ep-konbini', sceneType: 'konbini', level: 'N5',
+    id: 'ep-konbini', sceneType: 'konbini', category: 'Belanja', level: 'N5',
     titleId: 'Di Konbini', titleJp: 'コンビニで買い物',
     subtitleId: 'Beli bento & onigiri, panaskan & kantong plastik',
     durationLabel: '01:20',
@@ -144,7 +146,7 @@ export const ANIME_EPISODES: AnimeEpisode[] = [
     ],
   },
   {
-    id: 'ep-stasiun', sceneType: 'stasiun', level: 'N4',
+    id: 'ep-stasiun', sceneType: 'stasiun', category: 'Transportasi', level: 'N4',
     titleId: 'Di Stasiun', titleJp: '駅で切符・乗り場',
     subtitleId: 'Isi saldo kartu IC & tanya peron kereta tujuan',
     durationLabel: '01:25',
@@ -176,7 +178,7 @@ export const ANIME_EPISODES: AnimeEpisode[] = [
     ],
   },
   {
-    id: 'ep-kereta', sceneType: 'kereta', level: 'N4',
+    id: 'ep-kereta', sceneType: 'kereta', category: 'Transportasi', level: 'N4',
     titleId: 'Di Kereta', titleJp: '電車の中で',
     subtitleId: 'Menawarkan kursi prioritas & konfirmasi stasiun transit',
     durationLabel: '01:15',
@@ -204,7 +206,7 @@ export const ANIME_EPISODES: AnimeEpisode[] = [
     ],
   },
   {
-    id: 'ep-halte-bus', sceneType: 'halte-bus', level: 'N4',
+    id: 'ep-halte-bus', sceneType: 'halte-bus', category: 'Transportasi', level: 'N4',
     titleId: 'Di Halte Bus', titleJp: 'バス停で',
     subtitleId: 'Menunggu bus rute kota & cara bayar ongkos bus Jepang',
     durationLabel: '01:10',
@@ -232,7 +234,7 @@ export const ANIME_EPISODES: AnimeEpisode[] = [
     ],
   },
   {
-    id: 'ep-pasar', sceneType: 'pasar', level: 'N4',
+    id: 'ep-pasar', sceneType: 'pasar', category: 'Belanja', level: 'N4',
     titleId: 'Di Pasar / Shotengai', titleJp: '市場・商店街で',
     subtitleId: 'Memilih buah segar, tanya harga & promo sore hari',
     durationLabel: '01:15',
@@ -264,7 +266,7 @@ export const ANIME_EPISODES: AnimeEpisode[] = [
     ],
   },
   {
-    id: 'ep-bandara', sceneType: 'bandara', level: 'N3',
+    id: 'ep-bandara', sceneType: 'bandara', category: 'Transportasi', level: 'N3',
     titleId: 'Di Bandara', titleJp: '空港のチェックイン',
     subtitleId: 'Check-in bagasi, minta kursi jendela & gate keberangkatan',
     durationLabel: '01:30',
@@ -296,7 +298,7 @@ export const ANIME_EPISODES: AnimeEpisode[] = [
     ],
   },
   {
-    id: 'ep-restoran', sceneType: 'restoran', level: 'N3',
+    id: 'ep-restoran', sceneType: 'restoran', category: 'Kuliner', level: 'N3',
     titleId: 'Di Restoran Ramen', titleJp: 'ラーメン屋で注文',
     subtitleId: 'Menanyakan rekomendasi chef, memesan & minta bill',
     durationLabel: '01:20',
@@ -327,4 +329,10 @@ export const ANIME_EPISODES: AnimeEpisode[] = [
       },
     ],
   },
+];
+
+export const ANIME_EPISODES: AnimeEpisode[] = [
+  ...BASE_EPISODES,
+  ...ANIME_EPISODES_PART2,
+  ...ANIME_EPISODES_PART3,
 ];

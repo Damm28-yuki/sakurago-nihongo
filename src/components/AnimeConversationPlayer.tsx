@@ -107,12 +107,14 @@ interface AnimeConversationPlayerProps {
   episode: AnimeEpisode;
   onBack: () => void;
   onCompleteEpisode?: () => void;
+  onNextEpisode?: () => void;
 }
 
 export const AnimeConversationPlayer: React.FC<AnimeConversationPlayerProps> = ({
   episode,
   onBack,
   onCompleteEpisode,
+  onNextEpisode,
 }) => {
   const { markEpisodeCompleted, progress } = useProgress();
   const [lineIdx, setLineIdx] = useState(0);
@@ -437,12 +439,23 @@ export const AnimeConversationPlayer: React.FC<AnimeConversationPlayerProps> = (
 
       {/* Completion Banner */}
       {finished && (
-        <div className="card-tactile p-4 bg-[#EAF8F1] border-[#28966A] flex items-center gap-3">
-          <CheckCircle2 className="w-8 h-8 text-[#28966A] shrink-0" />
-          <div>
-            <p className="font-extrabold text-sm text-[#1E7150]">Episode Selesai! +40 XP</p>
-            <p className="text-xs text-[#1E7150]/85">Kamu telah menyelesaikan percakapan di {episode.titleId}.</p>
+        <div className="card-tactile p-4 bg-[#EAF8F1] border-[#28966A] space-y-2.5">
+          <div className="flex items-center gap-3">
+            <CheckCircle2 className="w-8 h-8 text-[#28966A] shrink-0" />
+            <div>
+              <p className="font-extrabold text-sm text-[#1E7150]">Episode Selesai! +40 XP</p>
+              <p className="text-xs text-[#1E7150]/85">Kamu telah menyelesaikan percakapan di {episode.titleId}.</p>
+            </div>
           </div>
+          {onNextEpisode && (
+            <button
+              type="button"
+              onClick={onNextEpisode}
+              className="btn-matcha w-full py-2.5 rounded-xl text-xs font-extrabold"
+            >
+              Lanjut Episode Berikutnya →
+            </button>
+          )}
         </div>
       )}
     </div>

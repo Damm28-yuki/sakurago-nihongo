@@ -1,6 +1,7 @@
 import React from 'react';
 import { Award, CalendarClock, CheckCircle2, ChevronRight, Lock, Play, Sparkles, Clock } from 'lucide-react';
 import { LEVEL_PLANS } from '../data/curriculumData';
+import { ANIME_EPISODES } from '../data/animeEpisodes';
 import { buildTodayLessonBrief } from '../data/senseiData';
 import { LevelPlan, NavigationTarget, SenseiMood } from '../types/learning';
 import { useProgress } from '../store/useProgress';
@@ -181,7 +182,7 @@ export const RoadmapScreen: React.FC<RoadmapScreenProps> = ({
             <p className="text-[10px] font-bold text-[#5A6478]">Kanji Selesai</p>
           </div>
           <div className="bg-white rounded-xl border border-[#E7DFD3] py-2 px-1">
-            <p className="text-sm font-extrabold text-[#2E6FBF]">{progress.completedEpisodes.length}/10</p>
+            <p className="text-sm font-extrabold text-[#2E6FBF]">{progress.completedEpisodes.length}/{ANIME_EPISODES.length}</p>
             <p className="text-[10px] font-bold text-[#5A6478]">Episode Anime</p>
           </div>
         </div>

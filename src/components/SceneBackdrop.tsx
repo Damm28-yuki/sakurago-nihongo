@@ -11,15 +11,20 @@ export const SceneBackdrop: React.FC<SceneBackdropProps> = ({ sceneType, classNa
     <svg viewBox="0 0 400 220" className={`w-full h-full object-cover ${className}`} preserveAspectRatio="xMidYMid slice">
       <defs>
         <linearGradient id={`sky-${sceneType}`} x1="0" y1="0" x2="0" y2="1">
-          {sceneType === 'konbini' || sceneType === 'restoran' ? (
+          {sceneType === 'konbini' || sceneType === 'restoran' || sceneType === 'pantai' ? (
             <>
               <stop offset="0%" stopColor="#2A3256" />
               <stop offset="100%" stopColor="#4A4E7A" />
             </>
-          ) : sceneType === 'pasar' ? (
+          ) : sceneType === 'pasar' || sceneType === 'kuil' ? (
             <>
               <stop offset="0%" stopColor="#F5A864" />
               <stop offset="100%" stopColor="#FDE2B8" />
+            </>
+          ) : sceneType === 'kafe' || sceneType === 'hotel' || sceneType === 'perpustakaan' ? (
+            <>
+              <stop offset="0%" stopColor="#F4E6D3" />
+              <stop offset="100%" stopColor="#E6D2B8" />
             </>
           ) : (
             <>
@@ -344,6 +349,233 @@ export const SceneBackdrop: React.FC<SceneBackdropProps> = ({ sceneType, classNa
           <rect x="176" y="128" width="48" height="6" rx="3" fill="#F2A52C" />
           <path d="M190 122 Q188 112 192 104" fill="none" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" className="animate-steam" />
           <path d="M206 122 Q208 112 204 104" fill="none" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" className="animate-steam" style={{ animationDelay: '0.7s' }} />
+        </g>
+      )}
+
+      {sceneType === 'kafe' && (
+        <g>
+          {/* Warm Tokyo Matcha/Coffee Cafe */}
+          <rect width="400" height="156" fill="#F2E3D0" />
+          <rect x="0" y="156" width="400" height="64" fill="#A06B43" />
+          <rect x="0" y="148" width="400" height="10" fill="#704425" />
+          {/* Pendant warm lamps */}
+          {[95, 200, 305].map((lx) => (
+            <g key={lx}>
+              <line x1={lx} y1="0" x2={lx} y2="48" stroke="#3E2A1E" strokeWidth="2" />
+              <path d={`M${lx - 18} 60 Q${lx} 42 ${lx + 18} 60 Z`} fill="#28966A" />
+              <circle cx={lx} cy="64" r="6" fill="#FFF3B0" />
+            </g>
+          ))}
+          {/* Chalkboard menu */}
+          <rect x="132" y="72" width="136" height="58" rx="4" fill="#2A3B34" stroke="#704425" strokeWidth="4" />
+          <text x="200" y="96" fontSize="13" fontWeight="800" textAnchor="middle" fill="#FFFFFF">抹茶ラテ · CAFE</text>
+          <text x="200" y="114" fontSize="9.5" textAnchor="middle" fill="#B6E6C9">COFFEE · CAKE · Wi-Fi</text>
+          {/* Steaming coffee cup */}
+          <rect x="184" y="132" width="32" height="18" rx="4" fill="#FFFFFF" stroke="#1B2A4A" strokeWidth="1.8" />
+          <path d="M192 126 Q190 116 194 108" fill="none" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" className="animate-steam" />
+          <path d="M206 126 Q208 116 204 108" fill="none" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" className="animate-steam" style={{ animationDelay: '0.6s' }} />
+        </g>
+      )}
+
+      {sceneType === 'rumah-sakit' && (
+        <g>
+          <rect width="400" height="162" fill="#F0F8F7" />
+          <rect x="0" y="162" width="400" height="58" fill="#D4E8E5" />
+          {/* Reception desk */}
+          <rect x="64" y="122" width="272" height="44" rx="4" fill="#FFFFFF" stroke="#28966A" strokeWidth="2.5" />
+          <rect x="64" y="116" width="272" height="10" rx="3" fill="#28966A" />
+          {/* Red cross hospital sign */}
+          <rect x="164" y="34" width="72" height="60" rx="10" fill="#FFFFFF" stroke="#E03E52" strokeWidth="3" />
+          <rect x="193" y="46" width="14" height="36" rx="2" fill="#E03E52" />
+          <rect x="182" y="57" width="36" height="14" rx="2" fill="#E03E52" />
+          <text x="200" y="108" fontSize="11" fontWeight="800" textAnchor="middle" fill="#1B2A4A">受付 · 病院・薬局</text>
+          {/* Plants */}
+          <rect x="28" y="138" width="20" height="24" rx="3" fill="#B57B48" />
+          <circle cx="38" cy="128" r="14" fill="#28966A" />
+          <rect x="352" y="138" width="20" height="24" rx="3" fill="#B57B48" />
+          <circle cx="362" cy="128" r="14" fill="#28966A" />
+        </g>
+      )}
+
+      {sceneType === 'hotel' && (
+        <g>
+          <rect width="400" height="156" fill="#EDE0D0" />
+          {/* Vertical wood slat backdrop */}
+          {[40, 68, 96, 124, 276, 304, 332, 360].map((sx) => (
+            <rect key={sx} x={sx} y="16" width="14" height="122" fill="#B08456" opacity="0.45" />
+          ))}
+          <rect x="140" y="36" width="120" height="40" rx="6" fill="#1B2A4A" stroke="#F2A52C" strokeWidth="2.5" />
+          <text x="200" y="61" fontSize="13" fontWeight="800" textAnchor="middle" fill="#F2A52C">旅館 · HOTEL</text>
+          {/* Warm glowing lanterns */}
+          <ellipse cx="105" cy="94" rx="14" ry="18" fill="#FFF3C4" stroke="#B08456" strokeWidth="2" />
+          <ellipse cx="295" cy="94" rx="14" ry="18" fill="#FFF3C4" stroke="#B08456" strokeWidth="2" />
+          {/* Check-in desk */}
+          <rect x="46" y="132" width="308" height="38" rx="4" fill="#6B4423" />
+          <rect x="0" y="168" width="400" height="52" fill="#D4C2AD" />
+        </g>
+      )}
+
+      {sceneType === 'kantor' && (
+        <g>
+          {/* Glass skyline window */}
+          <rect x="0" y="0" width="400" height="142" fill="#B8DDF7" />
+          {[18, 72, 132, 200, 260, 326].map((bx, i) => (
+            <rect key={bx} x={bx} y={40 + (i % 3) * 18} width="46" height="106" fill={i % 2 === 0 ? '#5D7CA3' : '#7C98BA'} />
+          ))}
+          <line x1="133" y1="0" x2="133" y2="142" stroke="#FFFFFF" strokeWidth="4" />
+          <line x1="266" y1="0" x2="266" y2="142" stroke="#FFFFFF" strokeWidth="4" />
+          {/* Whiteboard */}
+          <rect x="148" y="34" width="104" height="66" rx="4" fill="#FFFFFF" stroke="#5A6478" strokeWidth="3" />
+          <path d="M164 80 L184 62 L204 70 L234 48" fill="none" stroke="#28966A" strokeWidth="3" strokeLinecap="round" />
+          {/* Office floor & desk */}
+          <rect x="0" y="142" width="400" height="78" fill="#E6EBF0" />
+          <rect x="40" y="148" width="320" height="14" rx="2" fill="#8C6B4A" />
+        </g>
+      )}
+
+      {sceneType === 'taman' && (
+        <g>
+          <ellipse cx="110" cy="34" rx="30" ry="11" fill="#FFFFFF" className="animate-cloud" />
+          {/* Lush hill */}
+          <path d="M0 156 Q200 120 400 156 L400 220 L0 220 Z" fill="#8AC985" />
+          {/* Hanami picnic tarp */}
+          <polygon points="86,184 314,184 344,214 56,214" fill="#3B82F6" opacity="0.85" />
+          {/* Big Sakura trees */}
+          <rect x="42" y="96" width="16" height="86" fill="#6D4C3D" />
+          <circle cx="48" cy="76" r="46" fill="#F9B8C6" />
+          <circle cx="88" cy="92" r="30" fill="#FCD2DC" />
+          <rect x="342" y="100" width="16" height="82" fill="#6D4C3D" />
+          <circle cx="350" cy="80" r="44" fill="#F9B8C6" />
+          {[32, 96, 172, 238, 308, 362].map((x, i) => (
+            <ellipse key={x} cx={x} cy={12} rx="4" ry="2.4" fill="#F47C98" className="animate-sakura" style={{ animationDelay: `${i * 0.9}s` }} />
+          ))}
+        </g>
+      )}
+
+      {sceneType === 'kuil' && (
+        <g>
+          {/* Shrine silhouette & hills */}
+          <path d="M0 158 Q120 116 240 152 Q320 130 400 158 L400 220 L0 220 Z" fill="#5D7B5A" />
+          <rect x="0" y="168" width="400" height="52" fill="#D9CFC1" />
+          {/* Iconic Vermilion Torii Gate */}
+          <rect x="116" y="76" width="16" height="106" fill="#D8312A" />
+          <rect x="268" y="76" width="16" height="106" fill="#D8312A" />
+          <rect x="92" y="60" width="216" height="16" rx="4" fill="#D8312A" />
+          <rect x="84" y="54" width="232" height="8" rx="3" fill="#1B2A4A" />
+          <rect x="108" y="92" width="184" height="12" fill="#D8312A" />
+          <rect x="190" y="72" width="20" height="24" fill="#1B2A4A" />
+          {/* Stone lanterns */}
+          {[58, 342].map((lx) => (
+            <g key={lx}>
+              <rect x={lx - 8} y="146" width="16" height="30" fill="#B6AEA3" />
+              <rect x={lx - 12} y="132" width="24" height="14" fill="#E3DDD4" />
+              <polygon points={`${lx - 16},132 ${lx},120 ${lx + 16},132`} fill="#9B9388" />
+            </g>
+          ))}
+          {[70, 210, 320].map((x, i) => (
+            <ellipse key={x} cx={x} cy={14} rx="4" ry="2.4" fill="#F9A8B8" className="animate-sakura" style={{ animationDelay: `${i * 1.3}s` }} />
+          ))}
+        </g>
+      )}
+
+      {sceneType === 'mal' && (
+        <g>
+          <rect width="400" height="166" fill="#F5F3EF" />
+          {/* Shop windows */}
+          <rect x="24" y="64" width="108" height="96" rx="6" fill="#FCE7EA" stroke="#E03E52" strokeWidth="2.5" />
+          <text x="78" y="92" fontSize="11" fontWeight="800" textAnchor="middle" fill="#E03E52">FASHION</text>
+          <rect x="146" y="64" width="108" height="96" rx="6" fill="#EEF4FC" stroke="#2E6FBF" strokeWidth="2.5" />
+          <text x="200" y="92" fontSize="11" fontWeight="800" textAnchor="middle" fill="#2E6FBF">TECH · 免税</text>
+          <rect x="268" y="64" width="108" height="96" rx="6" fill="#FFF6E5" stroke="#F2A52C" strokeWidth="2.5" />
+          <text x="322" y="92" fontSize="11" fontWeight="800" textAnchor="middle" fill="#C88116">CINEMA</text>
+          {/* Banner */}
+          <rect x="112" y="20" width="176" height="30" rx="14" fill="#1B2A4A" />
+          <text x="200" y="39" fontSize="11" fontWeight="800" textAnchor="middle" fill="#F2A52C">SHIBUYA · AKIBA MALL</text>
+          <rect x="0" y="166" width="400" height="54" fill="#DFDCD5" />
+        </g>
+      )}
+
+      {sceneType === 'perpustakaan' && (
+        <g>
+          <rect width="400" height="166" fill="#EFE4D2" />
+          {/* Tall wooden bookshelves */}
+          {[24, 152, 280].map((sx) => (
+            <g key={sx}>
+              <rect x={sx} y="26" width="96" height="134" fill="#8C5A34" stroke="#5A371E" strokeWidth="2" />
+              {[44, 72, 100, 128].map((sy, r) => (
+                <g key={sy}>
+                  <rect x={sx + 4} y={sy} width="88" height="22" fill="#5A371E" />
+                  {[0, 1, 2, 3, 4, 5, 6].map((b) => (
+                    <rect
+                      key={b}
+                      x={sx + 8 + b * 11.5}
+                      y={sy + 3}
+                      width="9"
+                      height="19"
+                      fill={['#E03E52', '#2E6FBF', '#28966A', '#F2A52C', '#FFFFFF', '#7C4DFF'][(b + r) % 6]}
+                    />
+                  ))}
+                </g>
+              ))}
+            </g>
+          ))}
+          <rect x="0" y="162" width="400" height="58" fill="#B58A5D" />
+        </g>
+      )}
+
+      {sceneType === 'onsen' && (
+        <g>
+          {/* Bamboo fence */}
+          <rect x="0" y="54" width="400" height="72" fill="#C4B07A" />
+          {[20, 46, 72, 98, 124, 150, 176, 202, 228, 254, 280, 306, 332, 358, 384].map((bx) => (
+            <line key={bx} x1={bx} y1="54" x2={bx} y2="126" stroke="#8C7B47" strokeWidth="2.5" />
+          ))}
+          {/* Warm Onsen Pool */}
+          <rect x="0" y="126" width="400" height="94" fill="#63C2C6" />
+          <ellipse cx="200" cy="148" rx="165" ry="26" fill="#82D5D9" opacity="0.65" />
+          {/* Stones */}
+          <ellipse cx="48" cy="134" rx="34" ry="18" fill="#7C8087" />
+          <ellipse cx="352" cy="138" rx="40" ry="20" fill="#6F737A" />
+          {/* Rising steam */}
+          {[95, 160, 225, 295].map((sx, i) => (
+            <path
+              key={sx}
+              d={`M${sx} 142 Q${sx - 8} 118 ${sx + 4} 96`}
+              fill="none"
+              stroke="#FFFFFF"
+              strokeWidth="4"
+              strokeLinecap="round"
+              className="animate-steam"
+              style={{ animationDelay: `${i * 0.55}s` }}
+            />
+          ))}
+          {/* Onsen wooden sign */}
+          <circle cx="200" cy="40" r="18" fill="#FFFFFF" stroke="#E03E52" strokeWidth="2.5" />
+          <text x="200" y="46" fontSize="16" fontWeight="800" textAnchor="middle" fill="#E03E52">♨</text>
+        </g>
+      )}
+
+      {sceneType === 'pantai' && (
+        <g>
+          {/* Fireworks burst at night beach */}
+          <g transform="translate(115, 50)" className="sensei-sparkle">
+            <circle cx="0" cy="0" r="18" fill="none" stroke="#F2A52C" strokeWidth="2.5" strokeDasharray="3 4" />
+            <circle cx="0" cy="0" r="9" fill="#FFF3B0" opacity="0.7" />
+          </g>
+          <g transform="translate(295, 42)" className="sensei-sparkle" style={{ animationDelay: '0.8s' }}>
+            <circle cx="0" cy="0" r="22" fill="none" stroke="#F47C98" strokeWidth="2.5" strokeDasharray="3 5" />
+            <circle cx="0" cy="0" r="10" fill="#FFD1DC" opacity="0.75" />
+          </g>
+          {/* Mt Fuji silhouette */}
+          <path d="M135 138 L200 76 L265 138 Z" fill="#1E2942" />
+          <path d="M181 94 L200 76 L219 94 L208 92 L200 98 L192 92 Z" fill="#FFFFFF" opacity="0.88" />
+          {/* Ocean & festival lanterns */}
+          <rect x="0" y="138" width="400" height="44" fill="#2A4C7C" />
+          <rect x="0" y="182" width="400" height="38" fill="#E6C99E" />
+          <path d="M0 156 Q40 150 80 156 T160 156 T240 156 T320 156 T400 156" fill="none" stroke="#8FD0F8" strokeWidth="2" opacity="0.55" />
+          {[50, 150, 250, 350].map((lx) => (
+            <ellipse key={lx} cx={lx} cy="126" rx="9" ry="12" fill="#E03E52" stroke="#F2A52C" strokeWidth="1.5" />
+          ))}
         </g>
       )}
     </svg>

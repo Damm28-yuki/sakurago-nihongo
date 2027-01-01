@@ -155,7 +155,7 @@ export function buildTodayLessonBrief(progress: UserProgress): TodayLessonBrief 
       id: 'hw-anime',
       label: 'PR 3: Tonton 1 Video Animasi Percakapan',
       detail: progress.completedEpisodes.length >= 1
-        ? `Selesai ${progress.completedEpisodes.length}/10 episode anime!`
+        ? `Selesai ${progress.completedEpisodes.length}/50 episode anime!`
         : 'Tonton episode Di Sekolah atau Di Konbini sampai selesai.',
       done: progress.completedEpisodes.length >= 1,
       target: { tab: 'anime', episodeId: progress.completedEpisodes.length === 0 ? 'ep-sekolah' : 'ep-konbini' },

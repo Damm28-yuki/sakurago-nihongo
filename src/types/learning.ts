@@ -92,7 +92,27 @@ export type SceneType =
   | 'halte-bus'
   | 'pasar'
   | 'bandara'
-  | 'restoran';
+  | 'restoran'
+  | 'kafe'
+  | 'rumah-sakit'
+  | 'hotel'
+  | 'kantor'
+  | 'taman'
+  | 'kuil'
+  | 'mal'
+  | 'perpustakaan'
+  | 'onsen'
+  | 'pantai';
+
+export type EpisodeCategory =
+  | 'Harian'
+  | 'Transportasi'
+  | 'Kuliner'
+  | 'Belanja'
+  | 'Wisata'
+  | 'Sekolah'
+  | 'Darurat'
+  | 'Bisnis';
 
 export interface EpisodeCharacter {
   name: string;
@@ -129,6 +149,7 @@ export interface DialogueLine {
 export interface AnimeEpisode {
   id: string;
   sceneType: SceneType;
+  category?: EpisodeCategory;
   level: Exclude<JlptLevel, 'KANA'>;
   titleId: string;
   titleJp: string;
