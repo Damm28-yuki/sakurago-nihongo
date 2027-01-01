@@ -427,8 +427,10 @@ export const SenseiIndahAvatar: React.FC<SenseiIndahAvatarProps> = ({
 
           {/* Anger vein mark (💢) when angry */}
           {mood === 'angry' && (
-            <g transform="translate(128, 62)" className="sensei-anger">
-              <path d="M-8 -2 Q-2 -2 -2 -8 M2 -8 Q2 -2 8 -2 M8 2 Q2 2 2 8 M-2 8 Q-2 2 -8 2" fill="none" stroke="#E03E52" strokeWidth="3.2" strokeLinecap="round" />
+            <g transform="translate(130, 62)">
+              <g className="sensei-anger">
+                <path d="M-8 -2 Q-2 -2 -2 -8 M2 -8 Q2 -2 8 -2 M8 2 Q2 2 2 8 M-2 8 Q-2 2 -8 2" fill="none" stroke="#E03E52" strokeWidth="3.2" strokeLinecap="round" />
+              </g>
             </g>
           )}
 
@@ -443,33 +445,39 @@ export const SenseiIndahAvatar: React.FC<SenseiIndahAvatarProps> = ({
           )}
         </g>
 
-        {/* FOREGROUND ARTICULATED HANDS PER MOOD */}
+        {/* FOREGROUND ARTICULATED HANDS PER MOOD (outer g handles translate so CSS transform never overrides it!) */}
         {(mood === 'greeting' || mood === 'understanding') && (
-          <g className="sensei-hand-wave" transform="translate(30, 128)">
-            {/* Cheerful peace-sign / waving hand echoing Sensei Indah's photo! */}
-            <rect x="6" y="2" width="8" height="22" rx="4" transform="rotate(-16 10 14)" fill="#FCE0CC" stroke="#1B2A4A" strokeWidth="1.9" />
-            <rect x="17" y="0" width="8" height="24" rx="4" transform="rotate(14 21 14)" fill="#FCE0CC" stroke="#1B2A4A" strokeWidth="1.9" />
-            <rect x="5" y="18" width="24" height="22" rx="10" fill="#FCE0CC" stroke="#1B2A4A" strokeWidth="2" />
-            <path d="M8 26 Q14 22 22 26" fill="none" stroke="#E3AD8E" strokeWidth="1.5" strokeLinecap="round" />
+          <g transform="translate(30, 128)">
+            <g className="sensei-hand-wave">
+              {/* Cheerful peace-sign / waving hand echoing Sensei Indah's photo! */}
+              <rect x="6" y="2" width="8" height="22" rx="4" transform="rotate(-16 10 14)" fill="#FCE0CC" stroke="#1B2A4A" strokeWidth="1.9" />
+              <rect x="17" y="0" width="8" height="24" rx="4" transform="rotate(14 21 14)" fill="#FCE0CC" stroke="#1B2A4A" strokeWidth="1.9" />
+              <rect x="5" y="18" width="24" height="22" rx="10" fill="#FCE0CC" stroke="#1B2A4A" strokeWidth="2" />
+              <path d="M8 26 Q14 22 22 26" fill="none" stroke="#E3AD8E" strokeWidth="1.5" strokeLinecap="round" />
+            </g>
           </g>
         )}
 
         {mood === 'teaching' && (
-          <g className="sensei-hand-point" transform="translate(142, 114)">
-            {/* Teacher pointer stick */}
-            <line x1="12" y1="48" x2="30" y2="-4" stroke="#8C5430" strokeWidth="4" strokeLinecap="round" />
-            <circle cx="30" cy="-4" r="4.5" fill="#E03E52" stroke="#1B2A4A" strokeWidth="1.4" />
-            <circle cx="12" cy="48" r="10" fill="#FCE0CC" stroke="#1B2A4A" strokeWidth="2" />
+          <g transform="translate(142, 114)">
+            <g className="sensei-hand-point">
+              {/* Teacher pointer stick */}
+              <line x1="12" y1="48" x2="30" y2="-4" stroke="#8C5430" strokeWidth="4" strokeLinecap="round" />
+              <circle cx="30" cy="-4" r="4.5" fill="#E03E52" stroke="#1B2A4A" strokeWidth="1.4" />
+              <circle cx="12" cy="48" r="10" fill="#FCE0CC" stroke="#1B2A4A" strokeWidth="2" />
+            </g>
           </g>
         )}
 
         {mood === 'angry' && (
-          <g className="sensei-hand-point" transform="translate(144, 126)">
-            {/* Stern raised fist */}
-            <rect x="0" y="6" width="24" height="24" rx="9" fill="#FCE0CC" stroke="#1B2A4A" strokeWidth="2.1" />
-            <line x1="6" y1="10" x2="6" y2="18" stroke="#1B2A4A" strokeWidth="1.5" />
-            <line x1="12" y1="9" x2="12" y2="18" stroke="#1B2A4A" strokeWidth="1.5" />
-            <line x1="18" y1="10" x2="18" y2="18" stroke="#1B2A4A" strokeWidth="1.5" />
+          <g transform="translate(144, 126)">
+            <g className="sensei-hand-point">
+              {/* Stern raised fist */}
+              <rect x="0" y="6" width="24" height="24" rx="9" fill="#FCE0CC" stroke="#1B2A4A" strokeWidth="2.1" />
+              <line x1="6" y1="10" x2="6" y2="18" stroke="#1B2A4A" strokeWidth="1.5" />
+              <line x1="12" y1="9" x2="12" y2="18" stroke="#1B2A4A" strokeWidth="1.5" />
+              <line x1="18" y1="10" x2="18" y2="18" stroke="#1B2A4A" strokeWidth="1.5" />
+            </g>
           </g>
         )}
       </g>
