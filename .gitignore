@@ -4,3 +4,7 @@ dist/
 .env
 .env.*
 *.log
+android/app/build/
+android/.gradle/
+android/build/
+*.apk

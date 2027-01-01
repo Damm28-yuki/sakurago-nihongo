@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SakuraGo</string>
+    <string name="title_activity_main">SakuraGo</string>
+    <string name="package_name">com.sakurago.nihongo</string>
+    <string name="custom_url_scheme">com.sakurago.nihongo</string>
+</resources>

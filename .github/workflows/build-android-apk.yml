@@ -1,0 +1,63 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install npm dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build web bundle (dist/)
+        run: npm run build
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
+
+      - name: Build debug APK with Gradle
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Copy APK artifact
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk SakuraGo-Android.apk
+
+      - name: Upload APK workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SakuraGo-Android-APK
+          path: SakuraGo-Android.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release v1.0.0-android
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete v1.0.0-android --yes || true
+          git tag -d v1.0.0-android || true
+          git push origin :refs/tags/v1.0.0-android || true
+          gh release create v1.0.0-android SakuraGo-Android.apk \
+            --title "SakuraGo Android v1.0.0" \
+            --notes "Aplikasi Android **SakuraGo (さくらGO)** — Belajar Bahasa Jepang Interaktif (Hiragana, Katakana, Kanji N5–N1, 50 Animasi Percakapan, Sensei Indah, Pengingat Kelas & Lab Pengucapan)."
