@@ -25,6 +25,7 @@ import { InstallPwaModal } from './components/InstallPwaModal';
 import { SettingsModal } from './components/SettingsModal';
 import { SenseiClassModal } from './components/SenseiClassModal';
 import { ClassReminderModal } from './components/ClassReminderModal';
+import { SenseiGalleryModal } from './components/SenseiGalleryModal';
 import { playSfx } from './utils/japaneseAudio';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -41,7 +42,7 @@ const NAV_ITEMS: { id: AppTab; label: string; jp: string; icon: React.FC<{ class
 ];
 
 const AppShell: React.FC = () => {
-  const { progress, passLevelExam, getAbsenceInfo } = useProgress();
+  const { progress, passLevelExam, getAbsenceInfo, rotateOutfit } = useProgress();
   const [tab, setTab] = useState<AppTab>('roadmap');
   const [navTarget, setNavTarget] = useState<NavigationTarget | null>(null);
   const [activeExam, setActiveExam] = useState<LevelPlan | null>(null);
@@ -49,6 +50,7 @@ const AppShell: React.FC = () => {
   const [showSettings, setShowSettings] = useState(false);
   const [showSenseiClass, setShowSenseiClass] = useState(false);
   const [showReminder, setShowReminder] = useState(false);
+  const [showSenseiGallery, setShowSenseiGallery] = useState(false);
   const [classBellBanner, setClassBellBanner] = useState(false);
   const [phoneFrame, setPhoneFrame] = useState(true);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -64,6 +66,20 @@ const AppShell: React.FC = () => {
     };
     window.addEventListener('beforeinstallprompt', handler);
     return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  // Auto-rotate Sensei Indah's costume once per app session (close & reopen = new outfit!)
+  useEffect(() => {
+    if (progress.sensei.autoRotateOutfit) {
+      try {
+        if (!window.sessionStorage.getItem('sakurago_outfit_rotated')) {
+          window.sessionStorage.setItem('sakurago_outfit_rotated', '1');
+          rotateOutfit();
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
   }, []);
 
   // Auto-open Sensei Indah greeting / absence modal once per app launch if not checked today or angry
@@ -239,6 +255,7 @@ const AppShell: React.FC = () => {
               onStartExam={(plan) => setActiveExam(plan)}
               onOpenSenseiClass={() => setShowSenseiClass(true)}
               onOpenReminder={() => setShowReminder(true)}
+              onOpenGallery={() => setShowSenseiGallery(true)}
             />
           )}
           {tab === 'kana' && <KanaScreen key={navTarget?.sub ?? 'hira'} initialSub={navTarget?.sub} />}
@@ -292,7 +309,11 @@ const AppShell: React.FC = () => {
             onNavigate={handleNavigate}
             onStartExam={(plan) => setActiveExam(plan)}
             onOpenReminder={() => setShowReminder(true)}
+            onOpenGallery={() => setShowSenseiGallery(true)}
           />
+        )}
+        {showSenseiGallery && (
+          <SenseiGalleryModal onClose={() => setShowSenseiGallery(false)} />
         )}
         {showReminder && (
           <ClassReminderModal

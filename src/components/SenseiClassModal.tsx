@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Award,
   AlertTriangle,
+  Palette,
 } from 'lucide-react';
 import { LevelPlan, NavigationTarget, SenseiMood } from '../types/learning';
 import { SenseiIndahAvatar } from './SenseiIndahAvatar';
@@ -35,6 +36,7 @@ interface SenseiClassModalProps {
   onNavigate: (target: NavigationTarget) => void;
   onStartExam: (plan: LevelPlan) => void;
   onOpenReminder: () => void;
+  onOpenGallery: () => void;
 }
 
 type Stage = 'absence' | 'greeting' | 'briefing';
@@ -44,8 +46,9 @@ export const SenseiClassModal: React.FC<SenseiClassModalProps> = ({
   onNavigate,
   onStartExam,
   onOpenReminder,
+  onOpenGallery,
 }) => {
-  const { progress, getAbsenceInfo, markGreetingPassed, markApologized, updateSensei } = useProgress();
+  const { progress, getAbsenceInfo, markGreetingPassed, markApologized } = useProgress();
   const absence = getAbsenceInfo();
   const challenge = useMemo(() => getGreetingChallenge(new Date()), []);
   const brief = useMemo(() => buildTodayLessonBrief(progress), [progress]);
@@ -100,7 +103,7 @@ export const SenseiClassModal: React.FC<SenseiClassModalProps> = ({
           { lang: 'id', text: challenge.promptId },
         ]);
       } else {
-        setMood('greeting');
+        setMood('curious');
         speakSegments([
           { lang: 'ja', text: challenge.senseiLineJp, rate: 0.92, pitch: 1.15 },
           { lang: 'id', text: challenge.senseiLineId },
@@ -237,15 +240,15 @@ export const SenseiClassModal: React.FC<SenseiClassModalProps> = ({
           <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={() =>
-                updateSensei({
-                  accessory: progress.sensei.accessory === 'antlers' ? 'sakura' : 'antlers',
-                })
-              }
-              className="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[10px] font-bold"
-              title="Ganti aksesori Sensei Indah"
+              onClick={() => {
+                handleClose();
+                onOpenGallery();
+              }}
+              className="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[10px] font-bold flex items-center gap-1"
+              title="Buka Galeri Kostum & Ekspresi Sensei Indah"
             >
-              {progress.sensei.accessory === 'antlers' ? '🦌' : '🌸'}
+              <Palette className="w-3.5 h-3.5" />
+              Kostum
             </button>
             <button
               type="button"
@@ -280,8 +283,8 @@ export const SenseiClassModal: React.FC<SenseiClassModalProps> = ({
           <div className="flex flex-col items-center">
             <SenseiIndahAvatar
               mood={mood}
+              outfit={progress.sensei.outfit}
               isSpeaking={isSpeaking}
-              accessory={progress.sensei.accessory}
               size={158}
             />
             {isSpeaking && (

@@ -1,7 +1,8 @@
 import React from 'react';
-import { Award, CalendarClock, CheckCircle2, ChevronRight, Lock, Play, Sparkles, Clock } from 'lucide-react';
+import { Award, CalendarClock, CheckCircle2, ChevronRight, Lock, Palette, Play, Sparkles, Clock } from 'lucide-react';
 import { LEVEL_PLANS } from '../data/curriculumData';
 import { ANIME_EPISODES } from '../data/animeEpisodes';
+import { SENSEI_OUTFITS } from '../data/senseiOutfits';
 import { buildTodayLessonBrief } from '../data/senseiData';
 import { LevelPlan, NavigationTarget, SenseiMood } from '../types/learning';
 import { useProgress } from '../store/useProgress';
@@ -14,6 +15,7 @@ interface RoadmapScreenProps {
   onStartExam: (plan: LevelPlan) => void;
   onOpenSenseiClass: () => void;
   onOpenReminder: () => void;
+  onOpenGallery: () => void;
 }
 
 export const RoadmapScreen: React.FC<RoadmapScreenProps> = ({
@@ -21,10 +23,12 @@ export const RoadmapScreen: React.FC<RoadmapScreenProps> = ({
   onStartExam,
   onOpenSenseiClass,
   onOpenReminder,
+  onOpenGallery,
 }) => {
   const { progress, completeModule, isLevelUnlocked, isModuleUnlocked, isExamUnlocked, getAbsenceInfo } = useProgress();
   const absence = getAbsenceInfo();
   const brief = buildTodayLessonBrief(progress);
+  const currentOutfit = SENSEI_OUTFITS.find((o) => o.id === progress.sensei.outfit) ?? SENSEI_OUTFITS[0];
 
   const dailyPct = Math.min(100, Math.round((progress.todayMinutes / progress.dailyGoalMinutes) * 100));
 
@@ -70,10 +74,10 @@ export const RoadmapScreen: React.FC<RoadmapScreenProps> = ({
         }`}
       >
         <div className="flex items-center gap-3">
-          <div className="shrink-0 cursor-pointer" onClick={onOpenSenseiClass} title="Bicara dengan Sensei Indah">
+          <div className="shrink-0 cursor-pointer" onClick={onOpenGallery} title="Ganti kostum & lihat ekspresi Sensei Indah">
             <SenseiIndahAvatar
               mood={senseiMood}
-              accessory={progress.sensei.accessory}
+              outfit={progress.sensei.outfit}
               size={84}
             />
           </div>
@@ -113,17 +117,29 @@ export const RoadmapScreen: React.FC<RoadmapScreenProps> = ({
         </div>
 
         {/* Sensei Action Buttons */}
-        <div className="grid grid-cols-2 gap-2 mt-3">
+        <div className="grid grid-cols-3 gap-1.5 mt-3">
           <button
             type="button"
             onClick={() => {
               playSfx('tap');
               onOpenSenseiClass();
             }}
-            className="btn-beni py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5"
+            className="btn-beni py-2 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            {absence.status === 'angry' ? 'Temui Sensei!' : 'Mulai Kelas Sensei'}
+            {absence.status === 'angry' ? 'Temui!' : 'Kelas'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              playSfx('tap');
+              onOpenGallery();
+            }}
+            className="btn-washi py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1"
+            title={`Kostum: ${currentOutfit.label}`}
+          >
+            <Palette className="w-3.5 h-3.5 text-[#E03E52]" />
+            Kostum
           </button>
           <button
             type="button"
@@ -131,10 +147,10 @@ export const RoadmapScreen: React.FC<RoadmapScreenProps> = ({
               playSfx('tap');
               onOpenReminder();
             }}
-            className="btn-washi py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5"
+            className="btn-washi py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1"
           >
             <CalendarClock className="w-3.5 h-3.5 text-[#2E6FBF]" />
-            Jadwal & Izin
+            Jadwal
           </button>
         </div>
 

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { JlptLevel, LEVEL_ORDER, SenseiSchedule, UserProgress } from '../types/learning';
+import { JlptLevel, LEVEL_ORDER, SenseiOutfit, SenseiSchedule, UserProgress } from '../types/learning';
+import { SENSEI_OUTFITS } from '../data/senseiOutfits';
 
 const STORAGE_KEY = 'sakurago_progress_v1';
 
@@ -29,6 +30,8 @@ const defaultSensei = (): SenseiSchedule => ({
   lastGreetingCheckedDate: null,
   apologizedDate: null,
   accessory: 'antlers',
+  outfit: 'antlers-striped',
+  autoRotateOutfit: true,
 });
 
 const defaultProgress = (): UserProgress => ({
@@ -99,6 +102,7 @@ interface ProgressContextValue {
   isExamUnlocked: (level: JlptLevel, allLevelModuleIds: string[]) => boolean;
   updateSettings: (patch: Partial<Pick<UserProgress, 'dailyGoalMinutes' | 'showFurigana' | 'showRomaji' | 'demoUnlockAll'>>) => void;
   updateSensei: (patch: Partial<SenseiSchedule>) => void;
+  rotateOutfit: () => SenseiOutfit;
   submitExcuse: (reason: string, days: number) => void;
   clearExcuse: () => void;
   markGreetingPassed: () => void;
@@ -283,6 +287,20 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }));
   }, []);
 
+  const rotateOutfit = useCallback((): SenseiOutfit => {
+    let picked: SenseiOutfit = 'charcoal-knit';
+    setProgress((prev) => {
+      const idx = SENSEI_OUTFITS.findIndex((o) => o.id === prev.sensei.outfit);
+      const next = SENSEI_OUTFITS[(idx + 1) % SENSEI_OUTFITS.length];
+      picked = next.id;
+      return {
+        ...prev,
+        sensei: { ...prev.sensei, outfit: next.id },
+      };
+    });
+    return picked;
+  }, []);
+
   const submitExcuse = useCallback((reason: string, days: number) => {
     const today = getTodayKey();
     const untilDate = addDaysToDateKey(today, Math.max(1, days));
@@ -381,6 +399,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         isExamUnlocked,
         updateSettings,
         updateSensei,
+        rotateOutfit,
         submitExcuse,
         clearExcuse,
         markGreetingPassed,

@@ -312,6 +312,28 @@
   animation: sensei-head-shake 0.85s ease-in-out infinite;
 }
 
+@keyframes sensei-head-curious {
+  0%, 100% { transform: rotate(5.5deg) translateY(0px); }
+  50% { transform: rotate(8deg) translateY(-1.5px); }
+}
+
+@keyframes sensei-head-happy {
+  0%, 100% { transform: rotate(-2deg) translateY(0px); }
+  25% { transform: rotate(1.5deg) translateY(-3px); }
+  50% { transform: rotate(2.5deg) translateY(0px); }
+  75% { transform: rotate(-1deg) translateY(-2.5px); }
+}
+
+.sensei-head-curious {
+  transform-origin: 100px 118px;
+  animation: sensei-head-curious 2.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.sensei-head-happy {
+  transform-origin: 100px 118px;
+  animation: sensei-head-happy 2.2s ease-in-out infinite;
+}
+
 .sensei-hair-back {
   transform-origin: 100px 66px;
   animation: sensei-hair-sway 4.2s ease-in-out infinite;

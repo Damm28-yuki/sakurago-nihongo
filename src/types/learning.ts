@@ -226,7 +226,23 @@ export interface NavigationTarget {
   episodeId?: string;
 }
 
-export type SenseiMood = 'greeting' | 'teaching' | 'praising' | 'strict' | 'angry' | 'understanding';
+export type SenseiMood =
+  | 'greeting'
+  | 'curious'
+  | 'happy'
+  | 'teaching'
+  | 'praising'
+  | 'strict'
+  | 'angry'
+  | 'understanding';
+
+export type SenseiOutfit =
+  | 'antlers-striped'
+  | 'charcoal-knit'
+  | 'white-shirt-antlers'
+  | 'olive-crochet'
+  | 'sakura-kimono'
+  | 'sensei-blazer';
 
 export interface ExcuseNote {
   reason: string;
@@ -245,6 +261,8 @@ export interface SenseiSchedule {
   lastGreetingCheckedDate: string | null;
   apologizedDate: string | null;
   accessory: 'antlers' | 'sakura';
+  outfit: SenseiOutfit;
+  autoRotateOutfit: boolean;
 }
 
 export interface UserProgress {
