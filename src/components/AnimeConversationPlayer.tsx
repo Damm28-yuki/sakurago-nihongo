@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { AnimeEpisode, EpisodeCharacter } from '../types/learning';
 import { SceneBackdrop } from './SceneBackdrop';
-import { playSfx, speakJapanese, stopJapaneseSpeech } from '../utils/japaneseAudio';
+import { playAnimeLineAudio, playSfx, speakJapanese, stopJapaneseSpeech } from '../utils/japaneseAudio';
 import { useProgress } from '../store/useProgress';
 
 interface AnimeAvatarProps {
@@ -138,34 +138,39 @@ export const AnimeConversationPlayer: React.FC<AnimeConversationPlayerProps> = (
       const targetLine = episode.lines[idx];
       if (!targetLine) return;
       const char = episode.characters[targetLine.speakerIndex];
-      speakJapanese(targetLine.furigana || targetLine.jp, {
-        rate,
-        pitch: char.pitch,
-        onStart: () => setIsSpeaking(true),
-        onEnd: () => {
-          setIsSpeaking(false);
-          if (autoAdvance && playingRef.current) {
-            if (targetLine.roleplayChoices?.length) {
-              // Pause at roleplay turn so user can participate
-              setIsPlaying(false);
-              return;
+      playAnimeLineAudio(
+        `/audio/anime/${episode.id}_L${idx}.mp3`,
+        targetLine.furigana || targetLine.jp,
+        {
+          rate,
+          pitch: char.pitch,
+          preferFemale: char.gender === 'f',
+          onStart: () => setIsSpeaking(true),
+          onEnd: () => {
+            setIsSpeaking(false);
+            if (autoAdvance && playingRef.current) {
+              if (targetLine.roleplayChoices?.length) {
+                // Pause at roleplay turn so user can participate
+                setIsPlaying(false);
+                return;
+              }
+              if (idx < episode.lines.length - 1) {
+                window.setTimeout(() => {
+                  if (playingRef.current) {
+                    setLineIdx(idx + 1);
+                  }
+                }, 350);
+              } else {
+                setIsPlaying(false);
+                setFinished(true);
+                markEpisodeCompleted(episode.id);
+                onCompleteEpisode?.();
+                playSfx('fanfare');
+              }
             }
-            if (idx < episode.lines.length - 1) {
-              window.setTimeout(() => {
-                if (playingRef.current) {
-                  setLineIdx(idx + 1);
-                }
-              }, 350);
-            } else {
-              setIsPlaying(false);
-              setFinished(true);
-              markEpisodeCompleted(episode.id);
-              onCompleteEpisode?.();
-              playSfx('fanfare');
-            }
-          }
-        },
-      });
+          },
+        }
+      );
     },
     [episode, rate, markEpisodeCompleted, onCompleteEpisode]
   );
@@ -209,6 +214,7 @@ export const AnimeConversationPlayer: React.FC<AnimeConversationPlayerProps> = (
     setRoleplayFeedback(null);
     const next = Math.min(episode.lines.length - 1, Math.max(0, lineIdx + delta));
     setLineIdx(next);
+    playLine(next, false);
     if (next === episode.lines.length - 1 && delta > 0) {
       setFinished(true);
       markEpisodeCompleted(episode.id);
@@ -272,12 +278,26 @@ export const AnimeConversationPlayer: React.FC<AnimeConversationPlayerProps> = (
 
         {/* Subtitle Box */}
         <div className="bg-[#1B2A4A] text-white px-4 py-3 space-y-1 min-h-[96px]">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-extrabold text-[#F2A52C]">{speaker.name} ({speaker.roleId})</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[11px] font-extrabold text-[#F2A52C] truncate">
+                {speaker.name} ({speaker.roleId})
+              </span>
+              {isSpeaking && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#28966A]/25 border border-[#4BD39C]/50 text-[#8CF0C4] text-[10px] font-bold shrink-0">
+                  <span className="inline-flex items-end gap-[2px] h-2.5" aria-hidden="true">
+                    <span className="w-[2px] h-1.5 bg-[#8CF0C4] rounded-full animate-pulse" />
+                    <span className="w-[2px] h-2.5 bg-[#8CF0C4] rounded-full animate-bounce" />
+                    <span className="w-[2px] h-1 bg-[#8CF0C4] rounded-full animate-pulse" />
+                  </span>
+                  Berbicara...
+                </span>
+              )}
+            </div>
             <button
               type="button"
               onClick={handleReplayLine}
-              className="text-white/90 hover:text-white bg-white/15 px-2 py-0.5 rounded-lg text-[10px] font-bold flex items-center gap-1"
+              className="text-white/90 hover:text-white bg-white/15 px-2 py-0.5 rounded-lg text-[10px] font-bold flex items-center gap-1 shrink-0"
             >
               <Volume2 className="w-3 h-3" />
               Ulang
@@ -300,6 +320,7 @@ export const AnimeConversationPlayer: React.FC<AnimeConversationPlayerProps> = (
               setIsPlaying(false);
               setRoleplayFeedback(null);
               setLineIdx(i);
+              playLine(i, false);
             }}
             className={`h-2 flex-1 rounded-full transition-all ${
               i === lineIdx ? 'bg-[#E03E52]' : i < lineIdx ? 'bg-[#28966A]' : 'bg-[#E7DFD3]'

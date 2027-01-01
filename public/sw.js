@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sakurago-v2';
+const CACHE_NAME = 'sakurago-v3';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

@@ -94,6 +94,59 @@ export interface SpeakOptions {
   onEnd?: () => void;
 }
 
+/**
+ * Plays a pre-generated character-matched Japanese anime dialogue MP3 (100% offline).
+ * Falls back to Web Speech API only if the MP3 fails to load or play.
+ */
+export function playAnimeLineAudio(mp3Url: string, fallbackText: string, options: SpeakOptions = {}): void {
+  const { rate = 1.0, onStart, onEnd } = options;
+  stopJapaneseSpeech();
+
+  let settled = false;
+  const finishWithBreath = () => {
+    if (settled) return;
+    settled = true;
+    activeAudioEl = null;
+    activeTimer = window.setTimeout(() => {
+      activeTimer = null;
+      onEnd?.();
+    }, 150);
+  };
+
+  const fallbackToSpeech = () => {
+    if (settled) return;
+    settled = true;
+    activeAudioEl = null;
+    speakJapanese(fallbackText, { ...options, onStart: undefined });
+  };
+
+  onStart?.();
+
+  if (typeof window === 'undefined' || typeof Audio === 'undefined') {
+    fallbackToSpeech();
+    return;
+  }
+
+  try {
+    const audio = new Audio(mp3Url);
+    audio.preload = 'auto';
+    audio.playbackRate = rate;
+    activeAudioEl = audio;
+
+    audio.onended = finishWithBreath;
+    audio.onerror = fallbackToSpeech;
+
+    const p = audio.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
+        fallbackToSpeech();
+      });
+    }
+  } catch {
+    fallbackToSpeech();
+  }
+}
+
 export function pickJapaneseVoice(preferFemale = true): SpeechSynthesisVoice | null {
   const voices = getVoicesSafe();
   if (!voices.length) return null;
