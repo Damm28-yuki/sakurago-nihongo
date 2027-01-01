@@ -1,0 +1,249 @@
+@import "tailwindcss";
+
+:root {
+  --bg-washi: #FBF8F3;
+  --bg-washi-deep: #F3ECE0;
+  --surface-card: #FFFFFF;
+  --border-washi: #E7DFD3;
+  --shadow-lip: #DDD3C3;
+  --ink-ai: #1B2A4A;
+  --ink-muted: #5A6478;
+  --accent-beni: #E03E52;
+  --accent-beni-dark: #B62A3C;
+  --accent-matcha: #28966A;
+  --accent-matcha-dark: #1E7150;
+  --accent-yuzu: #F2A52C;
+  --accent-yuzu-dark: #C88116;
+  --accent-sakura: #FCE7EA;
+  --accent-sora: #2E6FBF;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-washi);
+    color: var(--ink-ai);
+    font-family: 'Plus Jakarta Sans', 'M PLUS Rounded 1c', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: none;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-jp {
+  font-family: 'M PLUS Rounded 1c', 'Plus Jakarta Sans', sans-serif;
+}
+
+.font-brush {
+  font-family: 'Klee One', 'M PLUS Rounded 1c', serif;
+}
+
+/* Tactile Japanese stationery surfaces */
+.washi-pattern {
+  background-color: var(--bg-washi);
+  background-image:
+    radial-gradient(#e7dfd3 0.75px, transparent 0.75px),
+    radial-gradient(#efe7da 0.75px, #fbf8f3 0.75px);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
+}
+
+.desk-backdrop {
+  background-color: #EFE8DC;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(224, 62, 82, 0.08), transparent 36%),
+    radial-gradient(circle at 88% 82%, rgba(40, 150, 106, 0.09), transparent 40%),
+    linear-gradient(135deg, #F3EDE2 0%, #E9E0D0 100%);
+}
+
+.card-tactile {
+  background: var(--surface-card);
+  border: 1.5px solid var(--border-washi);
+  box-shadow: 0 3px 0 var(--shadow-lip);
+  border-radius: 20px;
+}
+
+.btn-beni {
+  background: var(--accent-beni);
+  color: #FFFFFF;
+  box-shadow: 0 4px 0 var(--accent-beni-dark);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.btn-beni:hover {
+  filter: brightness(1.03);
+}
+
+.btn-beni:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--accent-beni-dark);
+}
+
+.btn-matcha {
+  background: var(--accent-matcha);
+  color: #FFFFFF;
+  box-shadow: 0 4px 0 var(--accent-matcha-dark);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.btn-matcha:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--accent-matcha-dark);
+}
+
+.btn-yuzu {
+  background: var(--accent-yuzu);
+  color: #1B2A4A;
+  box-shadow: 0 4px 0 var(--accent-yuzu-dark);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.btn-yuzu:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--accent-yuzu-dark);
+}
+
+.btn-washi {
+  background: #FFFFFF;
+  color: var(--ink-ai);
+  border: 1.5px solid var(--border-washi);
+  box-shadow: 0 3px 0 var(--shadow-lip);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.btn-washi:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--shadow-lip);
+}
+
+/* Custom scrollbar hidden for phone chrome */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Genkoyoshi grid canvas guide */
+.genkoyoshi-bg {
+  background-color: #FFFDF8;
+  background-image:
+    linear-gradient(to right, rgba(224, 62, 82, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(224, 62, 82, 0.14) 1px, transparent 1px);
+  background-size: 50% 50%;
+}
+
+/* Animations */
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes sakura-drift {
+  0% { transform: translate(0, -10px) rotate(0deg); opacity: 0; }
+  15% { opacity: 0.9; }
+  85% { opacity: 0.85; }
+  100% { transform: translate(38px, 165px) rotate(220deg); opacity: 0; }
+}
+
+@keyframes train-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-240px); }
+}
+
+@keyframes bus-drive {
+  0% { transform: translateX(-90px); }
+  45%, 70% { transform: translateX(130px); }
+  100% { transform: translateX(460px); }
+}
+
+@keyframes cloud-drift {
+  0% { transform: translateX(-20px); }
+  50% { transform: translateX(16px); }
+  100% { transform: translateX(-20px); }
+}
+
+@keyframes steam-rise {
+  0% { transform: translateY(0) scale(0.9); opacity: 0; }
+  30% { opacity: 0.65; }
+  100% { transform: translateY(-28px) scale(1.25); opacity: 0; }
+}
+
+@keyframes stamp-drop {
+  0% { transform: scale(2.1) rotate(-18deg); opacity: 0; }
+  55% { transform: scale(0.92) rotate(-7deg); opacity: 1; }
+  75% { transform: scale(1.04) rotate(-9deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-8deg); opacity: 1; }
+}
+
+@keyframes mouth-talk {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1.25); }
+}
+
+@keyframes char-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes wave-bar {
+  0%, 100% { transform: scaleY(0.28); }
+  50% { transform: scaleY(1); }
+}
+
+.animate-float-slow { animation: float-slow 3s ease-in-out infinite; }
+.animate-sakura { animation: sakura-drift 6.5s linear infinite; }
+.animate-train-scroll { animation: train-scroll 5.2s linear infinite; }
+.animate-bus-drive { animation: bus-drive 9s ease-in-out infinite; }
+.animate-cloud { animation: cloud-drift 10s ease-in-out infinite; }
+.animate-steam { animation: steam-rise 2.4s ease-out infinite; }
+.animate-stamp { animation: stamp-drop 0.55s cubic-bezier(0.2, 0.85, 0.25, 1.1) forwards; }
+.animate-char-bob { animation: char-bob 2.8s ease-in-out infinite; }
+.animate-mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mouth-talk 0.22s ease-in-out infinite;
+}
+.animate-wave-bar {
+  transform-origin: bottom;
+  animation: wave-bar 0.7s ease-in-out infinite;
+}
+
+.stroke-anim {
+  stroke-dasharray: 180;
+  stroke-dashoffset: 180;
+  animation: draw-stroke 0.9s ease forwards;
+}
+
+@keyframes draw-stroke {
+  to { stroke-dashoffset: 0; }
+}
+
+/* 3D Flashcard flip */
+.perspective-1000 { perspective: 1000px; }
+.transform-style-3d { transform-style: preserve-3d; }
+.backface-hidden { backface-visibility: hidden; }
+.rotate-y-180 { transform: rotateY(180deg); }
+.flip-inner { transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sakura,
+  .animate-train-scroll,
+  .animate-bus-drive,
+  .animate-cloud,
+  .animate-steam,
+  .animate-float-slow,
+  .animate-char-bob,
+  .animate-mouth,
+  .animate-wave-bar {
+    animation: none !important;
+  }
+}
+
+.safe-top { padding-top: env(safe-area-inset-top, 0px); }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
