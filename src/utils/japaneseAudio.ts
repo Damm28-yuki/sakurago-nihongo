@@ -1,7 +1,42 @@
-// Audio utilities for Japanese TTS with guaranteed completion fallback + Web Audio pentatonic chimes
+// Audio utilities for SakuraGo:
+// 1. Custom real recorded/uploaded voice clips of Sensei Indah (IndexedDB priority #1)
+// 2. Studio-quality bundled neural female MP3 clips (id-ID-GadisNeural & ja-JP-NanamiNeural, 100% offline!)
+// 3. Strict female-only Web Speech API fallback (blocks male voices like Andika/Ardi/Ichiro/Keita!)
+// 4. Web Audio Japanese pentatonic & school chime SFX
+
+import { getCustomSenseiVoice, SenseiVoiceSlot } from './customSenseiVoice';
 
 let audioCtx: AudioContext | null = null;
 let activeTimer: number | null = null;
+let activeAudioEl: HTMLAudioElement | null = null;
+let activeObjectUrl: string | null = null;
+let cachedVoices: SpeechSynthesisVoice[] = [];
+
+// Pre-warm speech synthesis voices list so browsers don't return empty []
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  const loadVoices = () => {
+    try {
+      cachedVoices = window.speechSynthesis.getVoices();
+    } catch {
+      cachedVoices = [];
+    }
+  };
+  loadVoices();
+  window.speechSynthesis.addEventListener?.('voiceschanged', loadVoices);
+}
+
+const MALE_VOICE_RE =
+  /\b(andika|ardi|ichiro|keita|otoya|takumi|hattori|naoki|daichi|male|man|boy|david|mark|guy|daniel|george|james|paul|stefan|pablo|ravi|hemant|richard)\b/i;
+
+const FEMALE_JP_RE = /nanami|haruka|kyoko|mayu|ayumi|shiori|o-ren|aoi|hikari|google 日本語|female/i;
+const FEMALE_ID_RE = /gadis|damayanti|google bahasa indonesia|female/i;
+
+function getVoicesSafe(): SpeechSynthesisVoice[] {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
+  const list = window.speechSynthesis.getVoices();
+  if (list.length) cachedVoices = list;
+  return cachedVoices;
+}
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -25,6 +60,23 @@ export function stopJapaneseSpeech(): void {
     window.clearTimeout(activeTimer);
     activeTimer = null;
   }
+  if (activeAudioEl) {
+    try {
+      activeAudioEl.pause();
+      activeAudioEl.src = '';
+    } catch {
+      // ignore
+    }
+    activeAudioEl = null;
+  }
+  if (activeObjectUrl) {
+    try {
+      URL.revokeObjectURL(activeObjectUrl);
+    } catch {
+      // ignore
+    }
+    activeObjectUrl = null;
+  }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {
       window.speechSynthesis.cancel();
@@ -37,22 +89,38 @@ export function stopJapaneseSpeech(): void {
 export interface SpeakOptions {
   rate?: number;
   pitch?: number;
+  preferFemale?: boolean;
   onStart?: () => void;
   onEnd?: () => void;
 }
 
-export function pickJapaneseVoice(): SpeechSynthesisVoice | null {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
-  const voices = window.speechSynthesis.getVoices();
+export function pickJapaneseVoice(preferFemale = true): SpeechSynthesisVoice | null {
+  const voices = getVoicesSafe();
   if (!voices.length) return null;
   const jp = voices.filter((v) => v.lang.toLowerCase().startsWith('ja'));
   if (!jp.length) return null;
-  const preferred = jp.find((v) => /kyoko|otoya|haruka|ayumi|nanami|keita|google/i.test(v.name));
-  return preferred || jp[0];
+  if (preferFemale) {
+    const female = jp.find((v) => FEMALE_JP_RE.test(v.name) && !MALE_VOICE_RE.test(v.name));
+    if (female) return female;
+    const nonMale = jp.find((v) => !MALE_VOICE_RE.test(v.name));
+    if (nonMale) return nonMale;
+  }
+  return jp[0];
+}
+
+export function pickIndonesianVoice(): SpeechSynthesisVoice | null {
+  const voices = getVoicesSafe();
+  if (!voices.length) return null;
+  const idVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('id'));
+  if (!idVoices.length) return null;
+  const female = idVoices.find((v) => FEMALE_ID_RE.test(v.name) && !MALE_VOICE_RE.test(v.name));
+  if (female) return female;
+  const nonMale = idVoices.find((v) => !MALE_VOICE_RE.test(v.name));
+  return nonMale || null; // Strictly avoid known male Indonesian voices like Andika/Ardi!
 }
 
 export function speakJapanese(text: string, options: SpeakOptions = {}): void {
-  const { rate = 0.9, pitch = 1.0, onStart, onEnd } = options;
+  const { rate = 0.9, pitch = 1.08, preferFemale = true, onStart, onEnd } = options;
   stopJapaneseSpeech();
 
   const clean = text.replace(/\(.*?\)|（.*?）/g, '').trim();
@@ -80,36 +148,23 @@ export function speakJapanese(text: string, options: SpeakOptions = {}): void {
     const utter = new SpeechSynthesisUtterance(clean);
     utter.lang = 'ja-JP';
     utter.rate = rate;
-    utter.pitch = pitch;
-    const voice = pickJapaneseVoice();
+    const voice = pickJapaneseVoice(preferFemale);
     if (voice) {
       utter.voice = voice;
+      utter.pitch = MALE_VOICE_RE.test(voice.name) && preferFemale ? Math.min(1.45, pitch + 0.25) : pitch;
+    } else {
+      utter.pitch = pitch;
     }
-    utter.onend = () => {
-      // small natural breath pause
-      window.setTimeout(finishOnce, 120);
-    };
-    utter.onerror = () => {
-      window.setTimeout(finishOnce, 200);
-    };
+    utter.onend = () => window.setTimeout(finishOnce, 120);
+    utter.onerror = () => window.setTimeout(finishOnce, 180);
     window.speechSynthesis.speak(utter);
   } catch {
     // fallback timer handles onEnd
   }
 }
 
-export function pickIndonesianVoice(): SpeechSynthesisVoice | null {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
-  const voices = window.speechSynthesis.getVoices();
-  if (!voices.length) return null;
-  const idVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('id'));
-  if (!idVoices.length) return null;
-  const preferred = idVoices.find((v) => /google|gadis|damayanti|female/i.test(v.name));
-  return preferred || idVoices[0];
-}
-
 export function speakIndonesian(text: string, options: SpeakOptions = {}): void {
-  const { rate = 1.0, pitch = 1.08, onStart, onEnd } = options;
+  const { rate = 1.0, pitch = 1.18, onStart, onEnd } = options;
   stopJapaneseSpeech();
 
   const clean = text.replace(/\s+/g, ' ').trim();
@@ -134,12 +189,17 @@ export function speakIndonesian(text: string, options: SpeakOptions = {}): void 
   }
 
   try {
+    const voice = pickIndonesianVoice();
+    if (!voice) {
+      // If only male OS voice exists (e.g. Microsoft Andika), don't force a male voice for Sensei Indah
+      // Just let the fallback timer run lip-sync silently until bundled MP3 plays
+      return;
+    }
     const utter = new SpeechSynthesisUtterance(clean);
     utter.lang = 'id-ID';
+    utter.voice = voice;
     utter.rate = rate;
     utter.pitch = pitch;
-    const voice = pickIndonesianVoice();
-    if (voice) utter.voice = voice;
     utter.onend = () => window.setTimeout(finishOnce, 120);
     utter.onerror = () => window.setTimeout(finishOnce, 180);
     window.speechSynthesis.speak(utter);
@@ -155,38 +215,124 @@ export interface SenseiSpeechSegment {
   pitch?: number;
 }
 
-export function speakSenseiSegments(
-  segments: SenseiSpeechSegment[],
+export interface SenseiAudioItem {
+  customSlot?: SenseiVoiceSlot;
+  mp3Url?: string;
+  fallbackText?: string;
+  fallbackLang?: 'id' | 'ja';
+}
+
+/**
+ * Plays a sequence of Sensei Indah audio clips in priority order:
+ *   1. User's real recorded/uploaded Sensei Indah voice clip (IndexedDB customSlot)
+ *   2. Studio-quality bundled neural female MP3 (id-ID-GadisNeural / ja-JP-NanamiNeural)
+ *   3. Strict female-only Web Speech fallback
+ */
+export function playSenseiAudioSequence(
+  items: SenseiAudioItem[],
   callbacks: { onStart?: () => void; onEnd?: () => void } = {}
 ): () => void {
   let cancelled = false;
   stopJapaneseSpeech();
   callbacks.onStart?.();
 
-  const run = (idx: number) => {
+  const playUrl = (url: string, isObjectUrl: boolean, onDone: () => void, onFail: () => void) => {
     if (cancelled) return;
-    if (idx >= segments.length) {
+    try {
+      const audio = new Audio(url);
+      audio.preload = 'auto';
+      activeAudioEl = audio;
+      if (isObjectUrl) activeObjectUrl = url;
+
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        if (isObjectUrl && activeObjectUrl === url) {
+          try { URL.revokeObjectURL(url); } catch { /* ignore */ }
+          activeObjectUrl = null;
+        }
+        if (activeAudioEl === audio) activeAudioEl = null;
+        onDone();
+      };
+
+      audio.onended = done;
+      audio.onerror = () => {
+        if (settled) return;
+        settled = true;
+        if (isObjectUrl && activeObjectUrl === url) {
+          try { URL.revokeObjectURL(url); } catch { /* ignore */ }
+          activeObjectUrl = null;
+        }
+        if (activeAudioEl === audio) activeAudioEl = null;
+        onFail();
+      };
+
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          // Autoplay blocked or file failed — gracefully continue without crashing
+          onFail();
+        });
+      }
+    } catch {
+      onFail();
+    }
+  };
+
+  const run = async (idx: number) => {
+    if (cancelled) return;
+    if (idx >= items.length) {
       callbacks.onEnd?.();
       return;
     }
-    const seg = segments[idx];
-    if (seg.lang === 'ja') {
-      speakJapanese(seg.text, {
-        rate: seg.rate ?? 0.9,
-        pitch: seg.pitch ?? 1.12,
-        onEnd: () => {
-          if (!cancelled) run(idx + 1);
-        },
-      });
-    } else {
-      speakIndonesian(seg.text, {
-        rate: seg.rate ?? 1.02,
-        pitch: seg.pitch ?? 1.08,
-        onEnd: () => {
-          if (!cancelled) run(idx + 1);
-        },
-      });
+    const item = items[idx];
+
+    // 1. Check user's real recorded/uploaded Sensei Indah voice clip
+    if (item.customSlot) {
+      const customBlob = await getCustomSenseiVoice(item.customSlot);
+      if (cancelled) return;
+      if (customBlob) {
+        const objUrl = URL.createObjectURL(customBlob);
+        playUrl(objUrl, true, () => run(idx + 1), () => {
+          // If custom clip fails, fall through to bundled MP3
+          if (item.mp3Url) {
+            playUrl(item.mp3Url, false, () => run(idx + 1), () => run(idx + 1));
+          } else {
+            run(idx + 1);
+          }
+        });
+        return;
+      }
     }
+
+    // 2. Play bundled neural female MP3 (GadisNeural / NanamiNeural)
+    if (item.mp3Url) {
+      playUrl(item.mp3Url, false, () => run(idx + 1), () => {
+        // 3. Fallback to strict female-only Web Speech API
+        if (item.fallbackText) {
+          if (item.fallbackLang === 'ja') {
+            speakJapanese(item.fallbackText, { rate: 0.9, pitch: 1.15, preferFemale: true, onEnd: () => run(idx + 1) });
+          } else {
+            speakIndonesian(item.fallbackText, { rate: 1.0, pitch: 1.18, onEnd: () => run(idx + 1) });
+          }
+        } else {
+          run(idx + 1);
+        }
+      });
+      return;
+    }
+
+    if (item.fallbackText) {
+      if (item.fallbackLang === 'ja') {
+        speakJapanese(item.fallbackText, { rate: 0.9, pitch: 1.15, preferFemale: true, onEnd: () => run(idx + 1) });
+      } else {
+        speakIndonesian(item.fallbackText, { rate: 1.0, pitch: 1.18, onEnd: () => run(idx + 1) });
+      }
+      return;
+    }
+
+    run(idx + 1);
   };
 
   run(0);
@@ -195,6 +341,16 @@ export function speakSenseiSegments(
     cancelled = true;
     stopJapaneseSpeech();
   };
+}
+
+export function speakSenseiSegments(
+  segments: SenseiSpeechSegment[],
+  callbacks: { onStart?: () => void; onEnd?: () => void } = {}
+): () => void {
+  return playSenseiAudioSequence(
+    segments.map((s) => ({ fallbackText: s.text, fallbackLang: s.lang })),
+    callbacks
+  );
 }
 
 export type SfxType = 'tap' | 'correct' | 'wrong' | 'stamp' | 'fanfare' | 'bell' | 'angry';
@@ -224,34 +380,28 @@ export function playSfx(type: SfxType): void {
   };
 
   if (type === 'tap') {
-    // soft Japanese woodblock tick
     tone(660, 0, 0.055, 0.045, 'triangle');
   } else if (type === 'correct') {
-    // bright Japanese pentatonic chime (Yo scale: G5 -> B5 -> D6)
     tone(783.99, 0, 0.14, 0.08, 'sine');
     tone(1046.5, 0.085, 0.24, 0.09, 'sine');
   } else if (type === 'wrong') {
     tone(290, 0, 0.13, 0.06, 'sawtooth');
     tone(235, 0.1, 0.18, 0.05, 'triangle');
   } else if (type === 'stamp') {
-    // satisfying hanko thump
     tone(130, 0, 0.12, 0.16, 'sine');
     tone(210, 0.01, 0.07, 0.08, 'triangle');
     tone(523.25, 0.06, 0.22, 0.06, 'sine');
   } else if (type === 'fanfare') {
-    // celebratory ascending pentatonic chord
     const notes = [523.25, 587.33, 659.25, 783.99, 1046.5];
     notes.forEach((n, i) => {
       tone(n, i * 0.08, 0.36, 0.075, 'triangle');
     });
   } else if (type === 'bell') {
-    // Classic Japanese school chime (Kin-Kon-Kan-Kon: F4 - A4 - G4 - C4)
     tone(698.46, 0, 0.55, 0.09, 'triangle');
     tone(880.0, 0.42, 0.55, 0.09, 'triangle');
     tone(783.99, 0.84, 0.55, 0.09, 'triangle');
     tone(523.25, 1.26, 0.9, 0.1, 'triangle');
   } else if (type === 'angry') {
-    // Stern comedic taiko warning thump
     tone(160, 0, 0.18, 0.16, 'triangle');
     tone(110, 0.16, 0.26, 0.18, 'sawtooth');
     tone(92, 0.34, 0.32, 0.14, 'triangle');
@@ -274,7 +424,6 @@ export function scoreJapaneseSimilarity(spoken: string, target: string): number 
     const ratio = Math.min(a.length, b.length) / Math.max(a.length, b.length);
     return Math.round(70 + ratio * 30);
   }
-  // Levenshtein distance
   const m = a.length;
   const n = b.length;
   const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));

@@ -18,7 +18,7 @@ import { LevelPlan, NavigationTarget, SenseiMood } from '../types/learning';
 import { SenseiIndahAvatar } from './SenseiIndahAvatar';
 import { buildTodayLessonBrief, getAbsenceDialogue, getGreetingChallenge } from '../data/senseiData';
 import { useProgress } from '../store/useProgress';
-import { playSfx, scoreJapaneseSimilarity, speakSenseiSegments, stopJapaneseSpeech } from '../utils/japaneseAudio';
+import { playSfx, playSenseiAudioSequence, SenseiAudioItem, scoreJapaneseSimilarity, stopJapaneseSpeech } from '../utils/japaneseAudio';
 
 interface SpeechRecLike {
   lang: string;
@@ -75,43 +75,71 @@ export const SenseiClassModal: React.FC<SenseiClassModalProps> = ({
   const [micMsg, setMicMsg] = useState<string | null>(null);
   const cancelSpeechRef = useRef<(() => void) | null>(null);
 
-  const speakSegments = (segments: { text: string; lang: 'id' | 'ja'; rate?: number; pitch?: number }[]) => {
+  const playSequence = (items: SenseiAudioItem[]) => {
     cancelSpeechRef.current?.();
     if (muted) {
       setIsSpeaking(false);
       return;
     }
-    cancelSpeechRef.current = speakSenseiSegments(segments, {
+    cancelSpeechRef.current = playSenseiAudioSequence(items, {
       onStart: () => setIsSpeaking(true),
       onEnd: () => setIsSpeaking(false),
     });
   };
 
-  // Auto-speak when stage changes
+  const getGreetingAudioItems = (): SenseiAudioItem[] => {
+    const p = challenge.periodLabel;
+    if (p === 'Pagi') {
+      return [
+        { mp3Url: '/audio/sensei/greet_morning_jp.mp3', fallbackText: challenge.senseiLineJp, fallbackLang: 'ja' },
+        { customSlot: 'greeting_pagi', mp3Url: '/audio/sensei/greet_morning_id.mp3', fallbackText: challenge.senseiLineId, fallbackLang: 'id' },
+      ];
+    }
+    if (p === 'Siang') {
+      return [
+        { mp3Url: '/audio/sensei/greet_afternoon_jp.mp3', fallbackText: challenge.senseiLineJp, fallbackLang: 'ja' },
+        { customSlot: 'greeting_siang', mp3Url: '/audio/sensei/greet_afternoon_id.mp3', fallbackText: challenge.senseiLineId, fallbackLang: 'id' },
+      ];
+    }
+    return [
+      { mp3Url: '/audio/sensei/greet_evening_jp.mp3', fallbackText: challenge.senseiLineJp, fallbackLang: 'ja' },
+      { customSlot: 'greeting_malam', mp3Url: '/audio/sensei/greet_evening_id.mp3', fallbackText: challenge.senseiLineId, fallbackLang: 'id' },
+    ];
+  };
+
+  // Auto-speak when stage changes using natural female voice clips (or custom real recordings!)
   useEffect(() => {
     if (stage === 'absence' && (absence.status === 'angry' || absence.status === 'strict')) {
-      const dlg = getAbsenceDialogue(absence.status, absence.missedDays, progress.sensei.excuseNote?.reason);
       setMood(absence.status);
       playSfx(absence.status === 'angry' ? 'angry' : 'wrong');
-      speakSegments(dlg.segments);
+      if (absence.status === 'angry') {
+        playSequence([
+          { mp3Url: '/audio/sensei/angry_jp.mp3', fallbackText: 'もう！どうして やすんだの？', fallbackLang: 'ja' },
+          { customSlot: 'angry', mp3Url: '/audio/sensei/angry_id.mp3', fallbackText: 'Sudah 5 hari kamu tidak belajar tanpa keterangan!', fallbackLang: 'id' },
+        ]);
+      } else {
+        playSequence([
+          { mp3Url: '/audio/sensei/strict_jp.mp3', fallbackText: 'ちょっと！まいにち べんきょうしてね！', fallbackLang: 'ja' },
+          { customSlot: 'angry', mp3Url: '/audio/sensei/strict_id.mp3', fallbackText: 'Kamu sudah 3 hari tidak masuk kelas tanpa kabar!', fallbackLang: 'id' },
+        ]);
+      }
     } else if (stage === 'greeting') {
       if (absence.status === 'excused') {
-        const dlg = getAbsenceDialogue('excused', absence.missedDays, progress.sensei.excuseNote?.reason);
         setMood('understanding');
-        speakSegments([
-          ...dlg.segments,
-          { lang: 'id', text: challenge.promptId },
+        playSequence([
+          { mp3Url: '/audio/sensei/excused_jp.mp3', fallbackText: 'おかえりなさい！むりしないでね。', fallbackLang: 'ja' },
+          { customSlot: 'excused', mp3Url: '/audio/sensei/excused_id.mp3', fallbackText: 'Sensei sudah terima keterangan izinmu.', fallbackLang: 'id' },
         ]);
       } else {
         setMood('curious');
-        speakSegments([
-          { lang: 'ja', text: challenge.senseiLineJp, rate: 0.92, pitch: 1.15 },
-          { lang: 'id', text: challenge.senseiLineId },
-        ]);
+        playSequence(getGreetingAudioItems());
       }
     } else if (stage === 'briefing') {
       setMood('teaching');
-      speakSegments(brief.spokenSegments);
+      playSequence([
+        { customSlot: 'briefing', mp3Url: '/audio/sensei/briefing_id.mp3', fallbackText: 'Perhatikan topik, PR, dan tes hari ini ya!', fallbackLang: 'id' },
+        { mp3Url: '/audio/sensei/briefing_jp.mp3', fallbackText: 'いっしょに がんばりましょう！', fallbackLang: 'ja' },
+      ]);
     }
 
     return () => {
@@ -130,11 +158,11 @@ export const SenseiClassModal: React.FC<SenseiClassModalProps> = ({
     playSfx('correct');
     markApologized();
     setMood('understanding');
-    speakSegments([
-      { lang: 'id', text: 'Baik, Sensei maafkan! Janji ya mulai hari ini belajar rutin lagi.' },
-      { lang: 'ja', text: 'だいじょうぶ。また がんばろう！', rate: 0.94, pitch: 1.12 },
+    playSequence([
+      { mp3Url: '/audio/sensei/apology_id.mp3', fallbackText: 'Baik, kali ini Sensei maafkan ya!', fallbackLang: 'id' },
+      { mp3Url: '/audio/sensei/apology_jp.mp3', fallbackText: 'だいじょうぶ。また がんばろう！', fallbackLang: 'ja' },
     ]);
-    window.setTimeout(() => setStage('greeting'), 1100);
+    window.setTimeout(() => setStage('greeting'), 1400);
   };
 
   const handleAnswerGreeting = (jp: string) => {
@@ -143,11 +171,11 @@ export const SenseiClassModal: React.FC<SenseiClassModalProps> = ({
       setMood('praising');
       setGreetingResult({ ok: true, msg: challenge.successFeedbackId });
       markGreetingPassed();
-      speakSegments([
-        { lang: 'ja', text: 'じょうず！せいかい！', rate: 0.95, pitch: 1.2 },
-        { lang: 'id', text: challenge.successFeedbackId },
+      playSequence([
+        { mp3Url: '/audio/sensei/praise_jp.mp3', fallbackText: 'じょうず！せいかい！', fallbackLang: 'ja' },
+        { customSlot: 'praise', mp3Url: '/audio/sensei/praise_id.mp3', fallbackText: challenge.successFeedbackId, fallbackLang: 'id' },
       ]);
-      window.setTimeout(() => setStage('briefing'), 1900);
+      window.setTimeout(() => setStage('briefing'), 2200);
     } else {
       playSfx('wrong');
       setMood('strict');
@@ -155,9 +183,8 @@ export const SenseiClassModal: React.FC<SenseiClassModalProps> = ({
         ok: false,
         msg: `Hampir benar! Untuk waktu ${challenge.periodLabel.toLowerCase()}, sapaan yang tepat adalah "${challenge.correctOption.jp}" (${challenge.correctOption.romaji}).`,
       });
-      speakSegments([
-        { lang: 'id', text: `Belum tepat ya! Untuk waktu ${challenge.periodLabel.toLowerCase()}, sapaan yang benar adalah` },
-        { lang: 'ja', text: challenge.correctOption.jp, rate: 0.85, pitch: 1.12 },
+      playSequence([
+        { mp3Url: '/audio/sensei/wrong_greeting.mp3', fallbackText: 'Hampir benar nih! Coba pilih sapaan yang tepat ya!', fallbackLang: 'id' },
       ]);
     }
   };
@@ -355,12 +382,7 @@ export const SenseiClassModal: React.FC<SenseiClassModalProps> = ({
                   </span>
                   <button
                     type="button"
-                    onClick={() =>
-                      speakSegments([
-                        { lang: 'ja', text: challenge.senseiLineJp, rate: 0.9, pitch: 1.15 },
-                        { lang: 'id', text: challenge.promptId },
-                      ])
-                    }
+                    onClick={() => playSequence(getGreetingAudioItems())}
                     className="text-[11px] font-bold text-[#2E6FBF] flex items-center gap-1"
                   >
                     <Volume2 className="w-3.5 h-3.5" />
@@ -432,7 +454,12 @@ export const SenseiClassModal: React.FC<SenseiClassModalProps> = ({
                   </span>
                   <button
                     type="button"
-                    onClick={() => speakSegments(brief.spokenSegments)}
+                    onClick={() =>
+                      playSequence([
+                        { customSlot: 'briefing', mp3Url: '/audio/sensei/briefing_id.mp3', fallbackText: 'Perhatikan topik, PR, dan tes hari ini ya!', fallbackLang: 'id' },
+                        { mp3Url: '/audio/sensei/briefing_jp.mp3', fallbackText: 'いっしょに がんばりましょう！', fallbackLang: 'ja' },
+                      ])
+                    }
                     className="text-[11px] font-bold text-[#2E6FBF] flex items-center gap-1"
                   >
                     <Volume2 className="w-3.5 h-3.5" />
